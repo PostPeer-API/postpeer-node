@@ -64,11 +64,15 @@ client.posts.list({ query });
 client.posts.get({ path: { postId } });
 client.posts.delete({ path: { postId } });
 client.posts.scheduled.list();
+client.posts.scheduled.edit({ path: { postId }, body });
 client.posts.scheduled.cancel({ path: { postId } });
 client.posts.scheduled.reschedule({ path: { postId }, body });
 
 client.connect.getOAuthUrl({ path: { platform }, query });
+client.connect.facebook.getSelection({ path: { token } });
+client.connect.facebook.submitSelection({ path: { token }, body });
 client.connect.integrations.list();
+client.connect.integrations.get({ path: { id } });
 client.connect.integrations.disconnect({ path: { id } });
 
 client.profiles.list();
@@ -85,6 +89,20 @@ client.ai.generateImage({ body });
 ```
 
 Request parameters are grouped under `body`, `path`, `query`, and `headers`. Responses include `data`, `request`, and `response`, giving you access to the parsed result and the native Fetch objects.
+
+### Instagram Stories
+
+The generated `InstagramConfigurations` type now supports Story publishing:
+
+```ts
+import type { InstagramConfigurations } from '@postpeer/node';
+
+const platformSpecificData: InstagramConfigurations = {
+  contentType: 'story',
+};
+```
+
+Pass `platformSpecificData` on an Instagram platform entry when creating or editing a post. Omit `contentType` to keep the existing behavior: images publish to Feed and videos publish as Reels.
 
 ## Error handling
 

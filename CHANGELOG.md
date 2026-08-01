@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.8.3
+
+- Added Facebook Page selection methods for multi-page OAuth connections.
+- Added fetching details for a single connected integration.
+
+## 0.8.2
+
+- Added scheduled-post editing through `client.posts.scheduled.edit()`.
+- Added LinkedIn company-page mentions and Instagram Story publishing options.
+
 ## 0.8.1
 
 - Standardized the public SDK class name as `PostPeer` throughout generated code and documentation.

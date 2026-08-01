@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { DeleteV1AppsByIdData, DeleteV1AppsByIdErrors, DeleteV1AppsByIdResponses, DeleteV1ConnectIntegrationsByIdData, DeleteV1ConnectIntegrationsByIdErrors, DeleteV1ConnectIntegrationsByIdResponses, DeleteV1NotificationsByIdData, DeleteV1NotificationsByIdErrors, DeleteV1NotificationsByIdResponses, DeleteV1PostsByPostIdData, DeleteV1PostsByPostIdErrors, DeleteV1PostsByPostIdResponses, DeleteV1PostsScheduledByPostIdData, DeleteV1PostsScheduledByPostIdErrors, DeleteV1PostsScheduledByPostIdResponses, DeleteV1ProfilesByIdData, DeleteV1ProfilesByIdErrors, DeleteV1ProfilesByIdResponses, GetV1AnalyticsData, GetV1AnalyticsErrors, GetV1AnalyticsResponses, GetV1AppsByIdData, GetV1AppsByIdErrors, GetV1AppsByIdResponses, GetV1AppsData, GetV1AppsResponses, GetV1ConnectByPlatformData, GetV1ConnectByPlatformErrors, GetV1ConnectByPlatformResponses, GetV1ConnectIntegrationsData, GetV1ConnectIntegrationsResponses, GetV1ConnectLinkedinSelectionByTokenData, GetV1ConnectLinkedinSelectionByTokenErrors, GetV1ConnectLinkedinSelectionByTokenResponses, GetV1HealthAuthData, GetV1HealthAuthResponses, GetV1HealthData, GetV1HealthResponses, GetV1NotificationsByIdData, GetV1NotificationsByIdErrors, GetV1NotificationsByIdResponses, GetV1NotificationsData, GetV1NotificationsResponses, GetV1PinterestBoardsData, GetV1PinterestBoardsErrors, GetV1PinterestBoardsResponses, GetV1PlatformsData, GetV1PlatformsResponses, GetV1PostsByPostIdData, GetV1PostsByPostIdErrors, GetV1PostsByPostIdResponses, GetV1PostsData, GetV1PostsErrors, GetV1PostsResponses, GetV1PostsScheduledData, GetV1PostsScheduledResponses, GetV1ProfilesByIdData, GetV1ProfilesByIdErrors, GetV1ProfilesByIdResponses, GetV1ProfilesData, GetV1ProfilesResponses, GetV1TiktokCreatorInfoData, GetV1TiktokCreatorInfoErrors, GetV1TiktokCreatorInfoResponses, GetV1UsageData, GetV1UsageErrors, GetV1UsageResponses, PatchV1AppsByIdData, PatchV1AppsByIdErrors, PatchV1AppsByIdResponses, PatchV1NotificationsByIdData, PatchV1NotificationsByIdErrors, PatchV1NotificationsByIdResponses, PatchV1PostsScheduledByPostIdData, PatchV1PostsScheduledByPostIdErrors, PatchV1PostsScheduledByPostIdResponses, PatchV1ProfilesByIdData, PatchV1ProfilesByIdErrors, PatchV1ProfilesByIdResponses, PostV1AiImageData, PostV1AiImageErrors, PostV1AiImageResponses, PostV1AiWriteData, PostV1AiWriteErrors, PostV1AiWriteResponses, PostV1AppsData, PostV1AppsErrors, PostV1AppsResponses, PostV1ConnectBlueskyAuthData, PostV1ConnectBlueskyAuthErrors, PostV1ConnectLinkedinSelectionByTokenData, PostV1ConnectLinkedinSelectionByTokenErrors, PostV1ConnectLinkedinSelectionByTokenResponses, PostV1MediaUploadData, PostV1MediaUploadErrors, PostV1MediaUploadResponses, PostV1NotificationsData, PostV1NotificationsErrors, PostV1NotificationsResponses, PostV1NotificationsTestData, PostV1NotificationsTestErrors, PostV1NotificationsTestResponses, PostV1PostsData, PostV1PostsErrors, PostV1PostsResponses, PostV1ProfilesData, PostV1ProfilesResponses } from './types.gen';
+import type { DeleteV1AppsByIdData, DeleteV1AppsByIdErrors, DeleteV1AppsByIdResponses, DeleteV1ConnectIntegrationsByIdData, DeleteV1ConnectIntegrationsByIdErrors, DeleteV1ConnectIntegrationsByIdResponses, DeleteV1NotificationsByIdData, DeleteV1NotificationsByIdErrors, DeleteV1NotificationsByIdResponses, DeleteV1PostsByPostIdData, DeleteV1PostsByPostIdErrors, DeleteV1PostsByPostIdResponses, DeleteV1PostsScheduledByPostIdData, DeleteV1PostsScheduledByPostIdErrors, DeleteV1PostsScheduledByPostIdResponses, DeleteV1ProfilesByIdData, DeleteV1ProfilesByIdErrors, DeleteV1ProfilesByIdResponses, GetV1AnalyticsData, GetV1AnalyticsErrors, GetV1AnalyticsResponses, GetV1AppsByIdData, GetV1AppsByIdErrors, GetV1AppsByIdResponses, GetV1AppsData, GetV1AppsResponses, GetV1ConnectByPlatformData, GetV1ConnectByPlatformErrors, GetV1ConnectByPlatformResponses, GetV1ConnectFacebookSelectionByTokenData, GetV1ConnectFacebookSelectionByTokenErrors, GetV1ConnectFacebookSelectionByTokenResponses, GetV1ConnectIntegrationsByIdData, GetV1ConnectIntegrationsByIdErrors, GetV1ConnectIntegrationsByIdResponses, GetV1ConnectIntegrationsData, GetV1ConnectIntegrationsResponses, GetV1ConnectLinkedinSelectionByTokenData, GetV1ConnectLinkedinSelectionByTokenErrors, GetV1ConnectLinkedinSelectionByTokenResponses, GetV1HealthAuthData, GetV1HealthAuthResponses, GetV1HealthData, GetV1HealthResponses, GetV1NotificationsByIdData, GetV1NotificationsByIdErrors, GetV1NotificationsByIdResponses, GetV1NotificationsData, GetV1NotificationsResponses, GetV1PinterestBoardsData, GetV1PinterestBoardsErrors, GetV1PinterestBoardsResponses, GetV1PlatformsData, GetV1PlatformsResponses, GetV1PostsByPostIdData, GetV1PostsByPostIdErrors, GetV1PostsByPostIdResponses, GetV1PostsData, GetV1PostsErrors, GetV1PostsResponses, GetV1PostsScheduledData, GetV1PostsScheduledResponses, GetV1ProfilesByIdData, GetV1ProfilesByIdErrors, GetV1ProfilesByIdResponses, GetV1ProfilesData, GetV1ProfilesResponses, GetV1TiktokCreatorInfoData, GetV1TiktokCreatorInfoErrors, GetV1TiktokCreatorInfoResponses, GetV1UsageData, GetV1UsageErrors, GetV1UsageResponses, PatchV1AppsByIdData, PatchV1AppsByIdErrors, PatchV1AppsByIdResponses, PatchV1NotificationsByIdData, PatchV1NotificationsByIdErrors, PatchV1NotificationsByIdResponses, PatchV1PostsScheduledByPostIdData, PatchV1PostsScheduledByPostIdErrors, PatchV1PostsScheduledByPostIdResponses, PatchV1ProfilesByIdData, PatchV1ProfilesByIdErrors, PatchV1ProfilesByIdResponses, PostV1AiImageData, PostV1AiImageErrors, PostV1AiImageResponses, PostV1AiWriteData, PostV1AiWriteErrors, PostV1AiWriteResponses, PostV1AppsData, PostV1AppsErrors, PostV1AppsResponses, PostV1ConnectBlueskyAuthData, PostV1ConnectBlueskyAuthErrors, PostV1ConnectFacebookSelectionByTokenData, PostV1ConnectFacebookSelectionByTokenErrors, PostV1ConnectFacebookSelectionByTokenResponses, PostV1ConnectLinkedinSelectionByTokenData, PostV1ConnectLinkedinSelectionByTokenErrors, PostV1ConnectLinkedinSelectionByTokenResponses, PostV1MediaUploadData, PostV1MediaUploadErrors, PostV1MediaUploadResponses, PostV1NotificationsData, PostV1NotificationsErrors, PostV1NotificationsResponses, PostV1NotificationsTestData, PostV1NotificationsTestErrors, PostV1NotificationsTestResponses, PostV1PostsData, PostV1PostsErrors, PostV1PostsResponses, PostV1ProfilesData, PostV1ProfilesResponses, PutV1PostsScheduledByPostIdData, PutV1PostsScheduledByPostIdErrors, PutV1PostsScheduledByPostIdResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -93,6 +93,33 @@ export class Linkedin extends HeyApiClient {
     }
 }
 
+export class Facebook extends HeyApiClient {
+    /**
+     * Get pending Facebook Page choices
+     *
+     * Returns the Facebook Pages available after OAuth when the user must choose which Pages to connect. The selection token is short-lived and one-time.
+     */
+    public getSelection<ThrowOnError extends boolean = false>(options: Options<GetV1ConnectFacebookSelectionByTokenData, ThrowOnError>): RequestResult<GetV1ConnectFacebookSelectionByTokenResponses, GetV1ConnectFacebookSelectionByTokenErrors, ThrowOnError> {
+        return (options.client ?? this.client).get<GetV1ConnectFacebookSelectionByTokenResponses, GetV1ConnectFacebookSelectionByTokenErrors, ThrowOnError>({ url: '/v1/connect/facebook/selection/{token}', ...options });
+    }
+    
+    /**
+     * Save selected Facebook Pages
+     *
+     * Saves only the selected Facebook Pages as integrations, then invalidates the one-time selection token.
+     */
+    public submitSelection<ThrowOnError extends boolean = false>(options: Options<PostV1ConnectFacebookSelectionByTokenData, ThrowOnError>): RequestResult<PostV1ConnectFacebookSelectionByTokenResponses, PostV1ConnectFacebookSelectionByTokenErrors, ThrowOnError> {
+        return (options.client ?? this.client).post<PostV1ConnectFacebookSelectionByTokenResponses, PostV1ConnectFacebookSelectionByTokenErrors, ThrowOnError>({
+            url: '/v1/connect/facebook/selection/{token}',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+}
+
 export class Integrations extends HeyApiClient {
     /**
      * List integrations connected to this project
@@ -115,13 +142,26 @@ export class Integrations extends HeyApiClient {
             ...options
         });
     }
+    
+    /**
+     * Get integration details
+     *
+     * Returns one integration, including its recorded OAuth scopes and token expiry metadata. OAuth tokens are never returned.
+     */
+    public get<ThrowOnError extends boolean = false>(options: Options<GetV1ConnectIntegrationsByIdData, ThrowOnError>): RequestResult<GetV1ConnectIntegrationsByIdResponses, GetV1ConnectIntegrationsByIdErrors, ThrowOnError> {
+        return (options.client ?? this.client).get<GetV1ConnectIntegrationsByIdResponses, GetV1ConnectIntegrationsByIdErrors, ThrowOnError>({
+            security: [{ name: 'x-access-key', type: 'apiKey' }],
+            url: '/v1/connect/integrations/{id}',
+            ...options
+        });
+    }
 }
 
 export class Connect extends HeyApiClient {
     /**
      * Get OAuth URL for a platform
      *
-     * Initiates an OAuth connection flow. By default, PostPeer hosts any required account selection UI and then returns the user to redirectUri. For LinkedIn custom account-selection UI, pass headless=true; if selection is required, the callback redirects to redirectUri with status=selection_required, platform=linkedin, and selectionToken.
+     * Initiates an OAuth connection flow. By default, PostPeer hosts any required account selection UI and then returns the user to redirectUri. For LinkedIn or Facebook custom account-selection UI, pass headless=true; if selection is required, the callback redirects to redirectUri with status=selection_required, platform, and selectionToken.
      */
     public getOAuthUrl<ThrowOnError extends boolean = false>(options: Options<GetV1ConnectByPlatformData, ThrowOnError>): RequestResult<GetV1ConnectByPlatformResponses, GetV1ConnectByPlatformErrors, ThrowOnError> {
         return (options.client ?? this.client).get<GetV1ConnectByPlatformResponses, GetV1ConnectByPlatformErrors, ThrowOnError>({
@@ -151,6 +191,11 @@ export class Connect extends HeyApiClient {
     private _linkedin?: Linkedin;
     get linkedin(): Linkedin {
         return this._linkedin ??= new Linkedin({ client: this.client });
+    }
+    
+    private _facebook?: Facebook;
+    get facebook(): Facebook {
+        return this._facebook ??= new Facebook({ client: this.client });
     }
     
     private _integrations?: Integrations;
@@ -422,6 +467,23 @@ export class Scheduled extends HeyApiClient {
      */
     public reschedule<ThrowOnError extends boolean = false>(options: Options<PatchV1PostsScheduledByPostIdData, ThrowOnError>): RequestResult<PatchV1PostsScheduledByPostIdResponses, PatchV1PostsScheduledByPostIdErrors, ThrowOnError> {
         return (options.client ?? this.client).patch<PatchV1PostsScheduledByPostIdResponses, PatchV1PostsScheduledByPostIdErrors, ThrowOnError>({
+            security: [{ name: 'x-access-key', type: 'apiKey' }],
+            url: '/v1/posts/scheduled/{postId}',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Edit a scheduled post (content, media, platforms, time)
+     *
+     * Replaces the editable fields of a scheduled post: text content, media attachments, target platforms + platform-specific data, and optionally the scheduled time/timezone. Re-validates each platform and reconciles the credit difference. Only works while the post is still scheduled.
+     */
+    public edit<ThrowOnError extends boolean = false>(options: Options<PutV1PostsScheduledByPostIdData, ThrowOnError>): RequestResult<PutV1PostsScheduledByPostIdResponses, PutV1PostsScheduledByPostIdErrors, ThrowOnError> {
+        return (options.client ?? this.client).put<PutV1PostsScheduledByPostIdResponses, PutV1PostsScheduledByPostIdErrors, ThrowOnError>({
             security: [{ name: 'x-access-key', type: 'apiKey' }],
             url: '/v1/posts/scheduled/{postId}',
             ...options,

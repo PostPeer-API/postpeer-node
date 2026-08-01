@@ -66,7 +66,11 @@ describe('PostPeer', () => {
     });
 
     expect(postPeer.posts.create).toBeTypeOf('function');
+    expect(postPeer.posts.scheduled.edit).toBeTypeOf('function');
     expect(postPeer.posts.scheduled.reschedule).toBeTypeOf('function');
+    expect(postPeer.connect.facebook.getSelection).toBeTypeOf('function');
+    expect(postPeer.connect.facebook.submitSelection).toBeTypeOf('function');
+    expect(postPeer.connect.integrations.get).toBeTypeOf('function');
     expect(postPeer.connect.integrations.list).toBeTypeOf('function');
     expect(postPeer.profiles.create).toBeTypeOf('function');
     expect(postPeer.notifications.test).toBeTypeOf('function');

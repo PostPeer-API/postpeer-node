@@ -50,6 +50,10 @@ export type TwitterConfigurations = {
         }>;
     }>;
     /**
+     * Opt in to long posts (over 280 characters). Skips PostPeer's 280-character pre-check so X can accept up to 25,000 characters for eligible Premium / Premium+ accounts. If the connected account is not eligible, X rejects the post and the error is surfaced back. No extra API cost.
+     */
+    longPost?: boolean;
+    /**
      * Cannot be combined with media or threadItems.
      */
     poll?: {
@@ -191,6 +195,19 @@ export type LinkedInConfigurations = {
      */
     visibility?: 'PUBLIC' | 'CONNECTIONS';
     /**
+     * Tag company pages in the post text. Each entry maps an exact substring of `content` to the organization URN to mention; LinkedIn renders it as a clickable @mention. Only company pages can be mentioned, not personal profiles.
+     */
+    mentions?: Array<{
+        /**
+         * Exact substring within the post content to turn into a clickable mention (e.g. "Acme Corp"). Case-sensitive, must appear exactly once in content.
+         */
+        text: string;
+        /**
+         * LinkedIn URN of the company page to mention, e.g. "urn:li:organization:12345". LinkedIn's API only supports mentioning organization/company pages, not personal profiles.
+         */
+        urn: string;
+    }>;
+    /**
      * URL for an article/link post. When provided, the post becomes a link share with a preview card.
      */
     articleUrl?: string;
@@ -206,6 +223,17 @@ export type LinkedInConfigurations = {
      * Title shown on the document card when posting a PDF. Required by LinkedIn when a document media item is included.
      */
     documentTitle?: string;
+};
+
+export type LinkedInMention = {
+    /**
+     * Exact substring within the post content to turn into a clickable mention (e.g. "Acme Corp"). Case-sensitive, must appear exactly once in content.
+     */
+    text: string;
+    /**
+     * LinkedIn URN of the company page to mention, e.g. "urn:li:organization:12345". LinkedIn's API only supports mentioning organization/company pages, not personal profiles.
+     */
+    urn: string;
 };
 
 /**
@@ -241,9 +269,13 @@ export type FacebookConfigurations = {
 };
 
 /**
- * Pass this object in platformSpecificData when posting to Instagram Business accounts. All fields are optional and apply to Reels/video posts; image posts ignore them.
+ * Pass this object in platformSpecificData when posting to Instagram. Use contentType to publish Stories; the remaining fields customize Reels.
  */
 export type InstagramConfigurations = {
+    /**
+     * Set to "story" to publish an Instagram Story. Omit for the existing behavior: images publish to Feed and videos publish as Reels.
+     */
+    contentType?: 'story';
     /**
      * Reels-only. When true (default), the Reel also appears in the account's main feed grid. Set false to publish to Reels only.
      */
@@ -639,6 +671,143 @@ export type PostV1ConnectLinkedinSelectionByTokenResponses = {
 
 export type PostV1ConnectLinkedinSelectionByTokenResponse = PostV1ConnectLinkedinSelectionByTokenResponses[keyof PostV1ConnectLinkedinSelectionByTokenResponses];
 
+export type GetV1ConnectFacebookSelectionByTokenData = {
+    body?: never;
+    path: {
+        token: string;
+    };
+    query?: never;
+    url: '/v1/connect/facebook/selection/{token}';
+};
+
+export type GetV1ConnectFacebookSelectionByTokenErrors = {
+    /**
+     * Default Response
+     */
+    404: {
+        error: string;
+    };
+};
+
+export type GetV1ConnectFacebookSelectionByTokenError = GetV1ConnectFacebookSelectionByTokenErrors[keyof GetV1ConnectFacebookSelectionByTokenErrors];
+
+export type GetV1ConnectFacebookSelectionByTokenResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        success: boolean;
+        platform: 'facebook';
+        expiresInSeconds: number;
+        accounts: Array<{
+            id: string;
+            type: 'page';
+            platformUserId: string;
+            displayName: string | null;
+            username: string | null;
+            imageUrl: string | null;
+        }>;
+    };
+};
+
+export type GetV1ConnectFacebookSelectionByTokenResponse = GetV1ConnectFacebookSelectionByTokenResponses[keyof GetV1ConnectFacebookSelectionByTokenResponses];
+
+export type PostV1ConnectFacebookSelectionByTokenData = {
+    body: {
+        selectedAccountIds: Array<string>;
+    };
+    path: {
+        token: string;
+    };
+    query?: never;
+    url: '/v1/connect/facebook/selection/{token}';
+};
+
+export type PostV1ConnectFacebookSelectionByTokenErrors = {
+    /**
+     * Default Response
+     */
+    400: {
+        error: string;
+    };
+    /**
+     * Default Response
+     */
+    404: {
+        error: string;
+    };
+};
+
+export type PostV1ConnectFacebookSelectionByTokenError = PostV1ConnectFacebookSelectionByTokenErrors[keyof PostV1ConnectFacebookSelectionByTokenErrors];
+
+export type PostV1ConnectFacebookSelectionByTokenResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        success: boolean;
+        platform: 'facebook';
+        message: string;
+        redirectUri?: string;
+        integrations: Array<{
+            /**
+             * Use this as accountId when creating posts
+             */
+            id: string;
+            platform: 'twitter' | 'instagram' | 'youtube' | 'tiktok' | 'pinterest' | 'linkedin' | 'bluesky' | 'facebook' | 'threads' | 'googlebusiness';
+            /**
+             * The user ID on the platform, or null if not yet retrieved
+             */
+            platformUserId: string | null;
+            /**
+             * The public username or handle, including @ for handle-based platforms
+             */
+            username: string | null;
+            /**
+             * Human-readable display name of the connected account
+             */
+            displayName: string | null;
+            /**
+             * Public profile/page URL for the connected account, when it can be derived
+             */
+            profileUrl: string | null;
+            /**
+             * Profile image URL for the connected account, or null if unavailable
+             */
+            imageUrl: string | null;
+            /**
+             * Provider-specific public metadata for this connected account.
+             */
+            platformMetadata?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Profile this integration belongs to, or null if it was connected without a profile
+             */
+            profileId: string | null;
+            /**
+             * The OAuth app (customer's own OAuth app) this integration was connected under, or null if postpeer's system app was used.
+             */
+            appId: string | null;
+            /**
+             * The OAuth app metadata for BYOK integrations, or null when postpeer system app was used.
+             */
+            app: {
+                id?: string;
+                name?: string;
+                imageUrl?: string | null;
+            } | null;
+            /**
+             * True when this integration was connected under the customer's own OAuth app (Bring Your Own Keys), i.e. appId is set. False when postpeer's system app is used.
+             */
+            byok: boolean;
+            createdAt: string;
+        }>;
+    };
+};
+
+export type PostV1ConnectFacebookSelectionByTokenResponse = PostV1ConnectFacebookSelectionByTokenResponses[keyof PostV1ConnectFacebookSelectionByTokenResponses];
+
 export type GetV1ConnectByPlatformData = {
     body?: never;
     path: {
@@ -850,7 +1019,7 @@ export type DeleteV1ConnectIntegrationsByIdData = {
     body?: never;
     path: {
         /**
-         * Integration ID to disconnect
+         * Integration ID
          */
         id: string;
     };
@@ -880,6 +1049,118 @@ export type DeleteV1ConnectIntegrationsByIdResponses = {
 };
 
 export type DeleteV1ConnectIntegrationsByIdResponse = DeleteV1ConnectIntegrationsByIdResponses[keyof DeleteV1ConnectIntegrationsByIdResponses];
+
+export type GetV1ConnectIntegrationsByIdData = {
+    body?: never;
+    path: {
+        /**
+         * Integration ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/v1/connect/integrations/{id}';
+};
+
+export type GetV1ConnectIntegrationsByIdErrors = {
+    /**
+     * Default Response
+     */
+    404: {
+        error: string;
+    };
+};
+
+export type GetV1ConnectIntegrationsByIdError = GetV1ConnectIntegrationsByIdErrors[keyof GetV1ConnectIntegrationsByIdErrors];
+
+export type GetV1ConnectIntegrationsByIdResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        success: boolean;
+        integration: {
+            /**
+             * Use this as accountId when creating posts
+             */
+            id: string;
+            platform: 'twitter' | 'instagram' | 'youtube' | 'tiktok' | 'pinterest' | 'linkedin' | 'bluesky' | 'facebook' | 'threads' | 'googlebusiness';
+            /**
+             * The user ID on the platform, or null if not yet retrieved
+             */
+            platformUserId: string | null;
+            /**
+             * The public username or handle, including @ for handle-based platforms
+             */
+            username: string | null;
+            /**
+             * Human-readable display name of the connected account
+             */
+            displayName: string | null;
+            /**
+             * Public profile/page URL for the connected account, when it can be derived
+             */
+            profileUrl: string | null;
+            /**
+             * Profile image URL for the connected account, or null if unavailable
+             */
+            imageUrl: string | null;
+            /**
+             * Provider-specific public metadata for this connected account.
+             */
+            platformMetadata?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Profile this integration belongs to, or null if it was connected without a profile
+             */
+            profileId: string | null;
+            /**
+             * The OAuth app (customer's own OAuth app) this integration was connected under, or null if postpeer's system app was used.
+             */
+            appId: string | null;
+            /**
+             * The OAuth app metadata for BYOK integrations, or null when postpeer system app was used.
+             */
+            app: {
+                id?: string;
+                name?: string;
+                imageUrl?: string | null;
+            } | null;
+            /**
+             * True when this integration was connected under the customer's own OAuth app (Bring Your Own Keys), i.e. appId is set. False when postpeer's system app is used.
+             */
+            byok: boolean;
+            createdAt: string;
+        } & {
+            /**
+             * OAuth scopes recorded when this integration was connected
+             */
+            scopes: Array<string>;
+            /**
+             * When the current access token expires, or null when the provider does not report an expiry
+             */
+            accessTokenExpiresAt: string | null;
+            /**
+             * When the refresh token expires, or null when the provider does not report an expiry
+             */
+            refreshTokenExpiresAt: string | null;
+            tokenStatus: {
+                /**
+                 * Whether recorded expiry metadata indicates the integration can authenticate. Provider revocation is detected when the integration is used.
+                 */
+                valid: boolean;
+                /**
+                 * Whether PostPeer automatically refreshes this platform token when needed.
+                 */
+                autoRefreshes: boolean;
+            };
+            updatedAt: string;
+        };
+    };
+};
+
+export type GetV1ConnectIntegrationsByIdResponse = GetV1ConnectIntegrationsByIdResponses[keyof GetV1ConnectIntegrationsByIdResponses];
 
 export type GetV1ProfilesData = {
     body?: never;
@@ -2396,6 +2677,214 @@ export type PatchV1PostsScheduledByPostIdResponses = {
 };
 
 export type PatchV1PostsScheduledByPostIdResponse = PatchV1PostsScheduledByPostIdResponses[keyof PatchV1PostsScheduledByPostIdResponses];
+
+export type PutV1PostsScheduledByPostIdData = {
+    body: {
+        /**
+         * New post text body
+         */
+        content: string;
+        /**
+         * Replacement media attachments (images, videos, GIFs)
+         */
+        mediaItems?: Array<{
+            type: 'image' | 'video' | 'gif' | 'document';
+            url: string;
+            /**
+             * Thumbnail image URL for video items. Supported on YouTube regular videos (not Shorts). JPEG, PNG, or GIF, max 2 MB, min 640 px wide.
+             */
+            thumbnail?: string;
+        }>;
+        /**
+         * Replacement target platform accounts to publish to
+         */
+        platforms: Array<{
+            platform: 'twitter';
+            /**
+             * Integration._id — find yours via GET /connect/integrations
+             */
+            accountId: string;
+            /**
+             * Optional per-platform text override. Use when you want to change the text for this platform because different platforms talk differently. When omitted, the top-level `content` is used.
+             */
+            content?: string;
+            platformSpecificData?: TwitterConfigurations;
+        } | {
+            platform: 'instagram';
+            /**
+             * Integration._id — find yours via GET /connect/integrations
+             */
+            accountId: string;
+            /**
+             * Optional per-platform text override. Use when you want to change the text for this platform because different platforms talk differently. When omitted, the top-level `content` is used.
+             */
+            content?: string;
+            platformSpecificData?: InstagramConfigurations;
+        } | {
+            platform: 'youtube';
+            /**
+             * Integration._id — find yours via GET /connect/integrations
+             */
+            accountId: string;
+            /**
+             * Optional per-platform text override. Use when you want to change the text for this platform because different platforms talk differently. When omitted, the top-level `content` is used.
+             */
+            content?: string;
+            platformSpecificData?: YouTubeConfigurations;
+        } | {
+            platform: 'tiktok';
+            /**
+             * Integration._id — find yours via GET /connect/integrations
+             */
+            accountId: string;
+            /**
+             * Optional per-platform text override. Use when you want to change the text for this platform because different platforms talk differently. When omitted, the top-level `content` is used.
+             */
+            content?: string;
+            platformSpecificData?: TikTokConfigurations;
+        } | {
+            platform: 'pinterest';
+            /**
+             * Integration._id — find yours via GET /connect/integrations
+             */
+            accountId: string;
+            /**
+             * Optional per-platform text override. Use when you want to change the text for this platform because different platforms talk differently. When omitted, the top-level `content` is used.
+             */
+            content?: string;
+            platformSpecificData?: PinterestConfigurations;
+        } | {
+            platform: 'linkedin';
+            /**
+             * Integration._id — find yours via GET /connect/integrations
+             */
+            accountId: string;
+            /**
+             * Optional per-platform text override. Use when you want to change the text for this platform because different platforms talk differently. When omitted, the top-level `content` is used.
+             */
+            content?: string;
+            platformSpecificData?: LinkedInConfigurations;
+        } | {
+            platform: 'bluesky';
+            /**
+             * Integration._id — find yours via GET /connect/integrations
+             */
+            accountId: string;
+            /**
+             * Optional per-platform text override. Use when you want to change the text for this platform because different platforms talk differently. When omitted, the top-level `content` is used.
+             */
+            content?: string;
+            platformSpecificData?: BlueskyConfigurations;
+        } | {
+            platform: 'facebook';
+            /**
+             * Integration._id — find yours via GET /connect/integrations
+             */
+            accountId: string;
+            /**
+             * Optional per-platform text override. Use when you want to change the text for this platform because different platforms talk differently. When omitted, the top-level `content` is used.
+             */
+            content?: string;
+            platformSpecificData?: FacebookConfigurations;
+        } | {
+            platform: 'threads';
+            /**
+             * Integration._id — find yours via GET /connect/integrations
+             */
+            accountId: string;
+            /**
+             * Optional per-platform text override. Use when you want to change the text for this platform because different platforms talk differently. When omitted, the top-level `content` is used.
+             */
+            content?: string;
+            platformSpecificData?: ThreadsConfigurations;
+        } | {
+            platform: 'googlebusiness';
+            /**
+             * Integration._id — find yours via GET /connect/integrations
+             */
+            accountId: string;
+            /**
+             * Optional per-platform text override. Use when you want to change the text for this platform because different platforms talk differently. When omitted, the top-level `content` is used.
+             */
+            content?: string;
+            platformSpecificData?: GoogleBusinessConfigurations;
+        }>;
+        /**
+         * New ISO 8601 datetime. Omit to keep the current scheduled time.
+         */
+        scheduledFor?: string;
+        /**
+         * IANA timezone for the scheduled time. Omit to keep the current one.
+         */
+        timezone?: string;
+    };
+    path: {
+        postId: string;
+    };
+    query?: never;
+    url: '/v1/posts/scheduled/{postId}';
+};
+
+export type PutV1PostsScheduledByPostIdErrors = {
+    /**
+     * Default Response
+     */
+    400: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    402: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    403: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    404: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    409: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    503: {
+        success: boolean;
+        message: string;
+    };
+};
+
+export type PutV1PostsScheduledByPostIdError = PutV1PostsScheduledByPostIdErrors[keyof PutV1PostsScheduledByPostIdErrors];
+
+export type PutV1PostsScheduledByPostIdResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        success: boolean;
+        message: string;
+        postId: string;
+        scheduledFor: string;
+    };
+};
+
+export type PutV1PostsScheduledByPostIdResponse = PutV1PostsScheduledByPostIdResponses[keyof PutV1PostsScheduledByPostIdResponses];
 
 export type PostV1MediaUploadData = {
     body: {
