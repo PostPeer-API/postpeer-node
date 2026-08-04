@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.4
+
+- Added moving connected integrations between profiles.
+- Added authentication status and failure-reason fields to connected integrations.
+- Added Instagram collaborator invitations for feed posts, carousels, and Reels.
+- Added exact integration-ID matching when searching connected integrations.
+
 ## 0.8.3
 
 - Added Facebook Page selection methods for multi-page OAuth connections.

@@ -269,7 +269,7 @@ export type FacebookConfigurations = {
 };
 
 /**
- * Pass this object in platformSpecificData when posting to Instagram. Use contentType to publish Stories; the remaining fields customize Reels.
+ * Pass this object in platformSpecificData when posting to Instagram. Use contentType to publish Stories; the remaining fields customize feed posts and Reels.
  */
 export type InstagramConfigurations = {
     /**
@@ -288,6 +288,10 @@ export type InstagramConfigurations = {
      * Video-only. Timestamp in milliseconds Instagram extracts as the cover frame. Ignored when coverUrl is set or for image posts.
      */
     thumbOffset?: number;
+    /**
+     * Feed posts, carousels, and Reels only. Up to three Instagram usernames to invite as collaborators. Each account must accept the invitation in Instagram.
+     */
+    collaborators?: Array<string>;
 };
 
 /**
@@ -664,6 +668,14 @@ export type PostV1ConnectLinkedinSelectionByTokenResponses = {
              * True when this integration was connected under the customer's own OAuth app (Bring Your Own Keys), i.e. appId is set. False when postpeer's system app is used.
              */
             byok: boolean;
+            /**
+             * Whether this integration can authenticate or needs OAuth reconnection
+             */
+            authStatus: 'active' | 'reconnect_required';
+            /**
+             * Stable reason reconnection is required, or null while active
+             */
+            authFailureReason: 'token_expired' | 'access_revoked' | 'security_invalidation' | 'refresh_rejected' | unknown;
             createdAt: string;
         }>;
     };
@@ -801,6 +813,14 @@ export type PostV1ConnectFacebookSelectionByTokenResponses = {
              * True when this integration was connected under the customer's own OAuth app (Bring Your Own Keys), i.e. appId is set. False when postpeer's system app is used.
              */
             byok: boolean;
+            /**
+             * Whether this integration can authenticate or needs OAuth reconnection
+             */
+            authStatus: 'active' | 'reconnect_required';
+            /**
+             * Stable reason reconnection is required, or null while active
+             */
+            authFailureReason: 'token_expired' | 'access_revoked' | 'security_invalidation' | 'refresh_rejected' | unknown;
             createdAt: string;
         }>;
     };
@@ -930,7 +950,7 @@ export type GetV1ConnectIntegrationsData = {
          */
         profileId?: string;
         /**
-         * Case-insensitive search across the connected account name (displayName), username, and platform user ID.
+         * Case-insensitive search across the connected account name (displayName), username, and platform user ID. A complete integration ID is also matched exactly.
          */
         q?: string;
         /**
@@ -1008,6 +1028,14 @@ export type GetV1ConnectIntegrationsResponses = {
              * True when this integration was connected under the customer's own OAuth app (Bring Your Own Keys), i.e. appId is set. False when postpeer's system app is used.
              */
             byok: boolean;
+            /**
+             * Whether this integration can authenticate or needs OAuth reconnection
+             */
+            authStatus: 'active' | 'reconnect_required';
+            /**
+             * Stable reason reconnection is required, or null while active
+             */
+            authFailureReason: 'token_expired' | 'access_revoked' | 'security_invalidation' | 'refresh_rejected' | unknown;
             createdAt: string;
         }>;
     };
@@ -1131,6 +1159,14 @@ export type GetV1ConnectIntegrationsByIdResponses = {
              * True when this integration was connected under the customer's own OAuth app (Bring Your Own Keys), i.e. appId is set. False when postpeer's system app is used.
              */
             byok: boolean;
+            /**
+             * Whether this integration can authenticate or needs OAuth reconnection
+             */
+            authStatus: 'active' | 'reconnect_required';
+            /**
+             * Stable reason reconnection is required, or null while active
+             */
+            authFailureReason: 'token_expired' | 'access_revoked' | 'security_invalidation' | 'refresh_rejected' | unknown;
             createdAt: string;
         } & {
             /**
@@ -1154,6 +1190,11 @@ export type GetV1ConnectIntegrationsByIdResponses = {
                  * Whether PostPeer automatically refreshes this platform token when needed.
                  */
                 autoRefreshes: boolean;
+                /**
+                 * Whether this integration must complete OAuth again
+                 */
+                reconnectRequired: boolean;
+                reason: 'token_expired' | 'access_revoked' | 'security_invalidation' | 'refresh_rejected' | unknown;
             };
             updatedAt: string;
         };
@@ -1161,6 +1202,119 @@ export type GetV1ConnectIntegrationsByIdResponses = {
 };
 
 export type GetV1ConnectIntegrationsByIdResponse = GetV1ConnectIntegrationsByIdResponses[keyof GetV1ConnectIntegrationsByIdResponses];
+
+export type PatchV1ConnectIntegrationsByIdData = {
+    body: {
+        /**
+         * Destination profile ID. Pass null to remove the integration from its current profile.
+         */
+        profileId: string | null;
+    };
+    path: {
+        /**
+         * Integration ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/v1/connect/integrations/{id}';
+};
+
+export type PatchV1ConnectIntegrationsByIdErrors = {
+    /**
+     * Default Response
+     */
+    400: {
+        error: string;
+    };
+    /**
+     * Default Response
+     */
+    404: {
+        error: string;
+    };
+    /**
+     * Default Response
+     */
+    409: {
+        error: string;
+    };
+};
+
+export type PatchV1ConnectIntegrationsByIdError = PatchV1ConnectIntegrationsByIdErrors[keyof PatchV1ConnectIntegrationsByIdErrors];
+
+export type PatchV1ConnectIntegrationsByIdResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        success: boolean;
+        integration: {
+            /**
+             * Use this as accountId when creating posts
+             */
+            id: string;
+            platform: 'twitter' | 'instagram' | 'youtube' | 'tiktok' | 'pinterest' | 'linkedin' | 'bluesky' | 'facebook' | 'threads' | 'googlebusiness';
+            /**
+             * The user ID on the platform, or null if not yet retrieved
+             */
+            platformUserId: string | null;
+            /**
+             * The public username or handle, including @ for handle-based platforms
+             */
+            username: string | null;
+            /**
+             * Human-readable display name of the connected account
+             */
+            displayName: string | null;
+            /**
+             * Public profile/page URL for the connected account, when it can be derived
+             */
+            profileUrl: string | null;
+            /**
+             * Profile image URL for the connected account, or null if unavailable
+             */
+            imageUrl: string | null;
+            /**
+             * Provider-specific public metadata for this connected account.
+             */
+            platformMetadata?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Profile this integration belongs to, or null if it was connected without a profile
+             */
+            profileId: string | null;
+            /**
+             * The OAuth app (customer's own OAuth app) this integration was connected under, or null if postpeer's system app was used.
+             */
+            appId: string | null;
+            /**
+             * The OAuth app metadata for BYOK integrations, or null when postpeer system app was used.
+             */
+            app: {
+                id?: string;
+                name?: string;
+                imageUrl?: string | null;
+            } | null;
+            /**
+             * True when this integration was connected under the customer's own OAuth app (Bring Your Own Keys), i.e. appId is set. False when postpeer's system app is used.
+             */
+            byok: boolean;
+            /**
+             * Whether this integration can authenticate or needs OAuth reconnection
+             */
+            authStatus: 'active' | 'reconnect_required';
+            /**
+             * Stable reason reconnection is required, or null while active
+             */
+            authFailureReason: 'token_expired' | 'access_revoked' | 'security_invalidation' | 'refresh_rejected' | unknown;
+            createdAt: string;
+        };
+    };
+};
+
+export type PatchV1ConnectIntegrationsByIdResponse = PatchV1ConnectIntegrationsByIdResponses[keyof PatchV1ConnectIntegrationsByIdResponses];
 
 export type GetV1ProfilesData = {
     body?: never;
