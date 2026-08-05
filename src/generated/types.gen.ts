@@ -3266,6 +3266,518 @@ export type GetV1AnalyticsResponses = {
 
 export type GetV1AnalyticsResponse = GetV1AnalyticsResponses[keyof GetV1AnalyticsResponses];
 
+export type GetV1CommentsData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Platform to fetch comments from.
+         */
+        platform: 'facebook' | 'instagram' | 'threads';
+        /**
+         * Integration ID of the connected account.
+         */
+        accountId: string;
+        /**
+         * Platform post ID to fetch comments for.
+         */
+        postId: string;
+        /**
+         * Max comments to return.
+         */
+        limit?: number;
+        /**
+         * Pagination cursor from a previous response.
+         */
+        after?: string;
+    };
+    url: '/v1/comments/';
+};
+
+export type GetV1CommentsErrors = {
+    /**
+     * Default Response
+     */
+    400: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    404: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    502: {
+        success: boolean;
+        message: string;
+    };
+};
+
+export type GetV1CommentsError = GetV1CommentsErrors[keyof GetV1CommentsErrors];
+
+export type GetV1CommentsResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        success: boolean;
+        comments: Array<{
+            /**
+             * Platform comment ID
+             */
+            id: string;
+            text: string | null;
+            author: {
+                id: string | null;
+                name: string | null;
+            };
+            timestamp: string | null;
+            likeCount: number | null;
+            hidden: boolean | null;
+            replies?: Array<{
+                id: string;
+                text: string | null;
+                author: {
+                    id: string | null;
+                    name: string | null;
+                };
+                timestamp: string | null;
+                likeCount: number | null;
+            }>;
+        }>;
+        /**
+         * Pass as `after` in the next request to paginate.
+         */
+        nextCursor: string | null;
+    };
+};
+
+export type GetV1CommentsResponse = GetV1CommentsResponses[keyof GetV1CommentsResponses];
+
+export type PostV1CommentsData = {
+    body: {
+        /**
+         * Platform to post the comment on.
+         */
+        platform: 'facebook' | 'instagram' | 'threads';
+        /**
+         * Integration ID.
+         */
+        accountId: string;
+        /**
+         * Platform post/media ID. Provide this to create a top-level comment on Instagram or Facebook, or a top-level post on Threads.
+         */
+        postId?: string;
+        /**
+         * Platform comment ID to reply to. Provide this to reply to an existing comment.
+         */
+        commentId?: string;
+        /**
+         * Comment text.
+         */
+        text: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/comments/';
+};
+
+export type PostV1CommentsErrors = {
+    /**
+     * Default Response
+     */
+    400: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    404: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    502: {
+        success: boolean;
+        message: string;
+    };
+};
+
+export type PostV1CommentsError = PostV1CommentsErrors[keyof PostV1CommentsErrors];
+
+export type PostV1CommentsResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        success: boolean;
+        /**
+         * ID of the created comment or reply.
+         */
+        commentId: string;
+    };
+};
+
+export type PostV1CommentsResponse = PostV1CommentsResponses[keyof PostV1CommentsResponses];
+
+export type DeleteV1CommentsByCommentIdData = {
+    body?: never;
+    path: {
+        /**
+         * Platform comment ID to delete.
+         */
+        commentId: string;
+    };
+    query: {
+        platform: 'facebook' | 'instagram' | 'threads';
+        /**
+         * Integration ID.
+         */
+        accountId: string;
+    };
+    url: '/v1/comments/{commentId}';
+};
+
+export type DeleteV1CommentsByCommentIdErrors = {
+    /**
+     * Default Response
+     */
+    400: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    404: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    502: {
+        success: boolean;
+        message: string;
+    };
+};
+
+export type DeleteV1CommentsByCommentIdError = DeleteV1CommentsByCommentIdErrors[keyof DeleteV1CommentsByCommentIdErrors];
+
+export type DeleteV1CommentsByCommentIdResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        success: boolean;
+    };
+};
+
+export type DeleteV1CommentsByCommentIdResponse = DeleteV1CommentsByCommentIdResponses[keyof DeleteV1CommentsByCommentIdResponses];
+
+export type PatchV1CommentsByCommentIdData = {
+    body: {
+        platform: 'facebook' | 'instagram' | 'threads';
+        /**
+         * Integration ID.
+         */
+        accountId: string;
+        /**
+         * true to hide, false to unhide.
+         */
+        hidden: boolean;
+    };
+    path: {
+        /**
+         * Platform comment ID to delete.
+         */
+        commentId: string;
+    };
+    query?: never;
+    url: '/v1/comments/{commentId}';
+};
+
+export type PatchV1CommentsByCommentIdErrors = {
+    /**
+     * Default Response
+     */
+    400: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    404: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    502: {
+        success: boolean;
+        message: string;
+    };
+};
+
+export type PatchV1CommentsByCommentIdError = PatchV1CommentsByCommentIdErrors[keyof PatchV1CommentsByCommentIdErrors];
+
+export type PatchV1CommentsByCommentIdResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        success: boolean;
+    };
+};
+
+export type PatchV1CommentsByCommentIdResponse = PatchV1CommentsByCommentIdResponses[keyof PatchV1CommentsByCommentIdResponses];
+
+export type GetV1MessagesData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Platform to fetch conversations from.
+         */
+        platform: 'instagram';
+        /**
+         * Integration ID of the connected account.
+         */
+        accountId: string;
+        /**
+         * Max conversations to return.
+         */
+        limit?: number;
+        /**
+         * Pagination cursor from a previous response.
+         */
+        after?: string;
+    };
+    url: '/v1/messages/';
+};
+
+export type GetV1MessagesErrors = {
+    /**
+     * Default Response
+     */
+    400: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    404: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    502: {
+        success: boolean;
+        message: string;
+    };
+};
+
+export type GetV1MessagesError = GetV1MessagesErrors[keyof GetV1MessagesErrors];
+
+export type GetV1MessagesResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        success: boolean;
+        /**
+         * Participant ID of the connected account in conversations.
+         */
+        selfId: string;
+        /**
+         * Username of the connected account.
+         */
+        selfUsername: string | null;
+        conversations: Array<{
+            /**
+             * Platform conversation ID
+             */
+            id: string;
+            participants: Array<{
+                id: string | null;
+                name: string | null;
+                username: string | null;
+                /**
+                 * Temporary Instagram profile picture URL.
+                 */
+                profilePictureUrl: string | null;
+            }>;
+            /**
+             * Most recent message in the conversation.
+             */
+            lastMessage: {
+                /**
+                 * Platform message ID
+                 */
+                id: string;
+                text: string | null;
+                from: {
+                    id: string | null;
+                    name: string | null;
+                };
+                timestamp: string | null;
+            } | null;
+            updatedTime: string | null;
+        }>;
+        /**
+         * Pass as `after` in the next request to paginate.
+         */
+        nextCursor: string | null;
+    };
+};
+
+export type GetV1MessagesResponse = GetV1MessagesResponses[keyof GetV1MessagesResponses];
+
+export type PostV1MessagesData = {
+    body: {
+        platform: 'instagram';
+        /**
+         * Integration ID.
+         */
+        accountId: string;
+        /**
+         * Platform ID of the recipient.
+         */
+        recipientId: string;
+        /**
+         * Message text.
+         */
+        text: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/messages/';
+};
+
+export type PostV1MessagesErrors = {
+    /**
+     * Default Response
+     */
+    400: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    404: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    502: {
+        success: boolean;
+        message: string;
+    };
+};
+
+export type PostV1MessagesError = PostV1MessagesErrors[keyof PostV1MessagesErrors];
+
+export type PostV1MessagesResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        success: boolean;
+        /**
+         * ID of the sent message.
+         */
+        messageId: string;
+    };
+};
+
+export type PostV1MessagesResponse = PostV1MessagesResponses[keyof PostV1MessagesResponses];
+
+export type GetV1MessagesByConversationIdData = {
+    body?: never;
+    path: {
+        /**
+         * Platform conversation ID.
+         */
+        conversationId: string;
+    };
+    query: {
+        platform: 'instagram';
+        /**
+         * Integration ID.
+         */
+        accountId: string;
+        limit?: number;
+        after?: string;
+    };
+    url: '/v1/messages/{conversationId}';
+};
+
+export type GetV1MessagesByConversationIdErrors = {
+    /**
+     * Default Response
+     */
+    400: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    404: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    502: {
+        success: boolean;
+        message: string;
+    };
+};
+
+export type GetV1MessagesByConversationIdError = GetV1MessagesByConversationIdErrors[keyof GetV1MessagesByConversationIdErrors];
+
+export type GetV1MessagesByConversationIdResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        success: boolean;
+        messages: Array<{
+            /**
+             * Platform message ID
+             */
+            id: string;
+            text: string | null;
+            from: {
+                id: string | null;
+                name: string | null;
+            };
+            timestamp: string | null;
+        }>;
+        nextCursor: string | null;
+    };
+};
+
+export type GetV1MessagesByConversationIdResponse = GetV1MessagesByConversationIdResponses[keyof GetV1MessagesByConversationIdResponses];
+
 export type GetV1UsageData = {
     body?: never;
     path?: never;

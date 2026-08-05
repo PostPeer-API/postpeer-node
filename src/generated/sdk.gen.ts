@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { DeleteV1AppsByIdData, DeleteV1AppsByIdErrors, DeleteV1AppsByIdResponses, DeleteV1ConnectIntegrationsByIdData, DeleteV1ConnectIntegrationsByIdErrors, DeleteV1ConnectIntegrationsByIdResponses, DeleteV1NotificationsByIdData, DeleteV1NotificationsByIdErrors, DeleteV1NotificationsByIdResponses, DeleteV1PostsByPostIdData, DeleteV1PostsByPostIdErrors, DeleteV1PostsByPostIdResponses, DeleteV1PostsScheduledByPostIdData, DeleteV1PostsScheduledByPostIdErrors, DeleteV1PostsScheduledByPostIdResponses, DeleteV1ProfilesByIdData, DeleteV1ProfilesByIdErrors, DeleteV1ProfilesByIdResponses, GetV1AnalyticsData, GetV1AnalyticsErrors, GetV1AnalyticsResponses, GetV1AppsByIdData, GetV1AppsByIdErrors, GetV1AppsByIdResponses, GetV1AppsData, GetV1AppsResponses, GetV1ConnectByPlatformData, GetV1ConnectByPlatformErrors, GetV1ConnectByPlatformResponses, GetV1ConnectFacebookSelectionByTokenData, GetV1ConnectFacebookSelectionByTokenErrors, GetV1ConnectFacebookSelectionByTokenResponses, GetV1ConnectIntegrationsByIdData, GetV1ConnectIntegrationsByIdErrors, GetV1ConnectIntegrationsByIdResponses, GetV1ConnectIntegrationsData, GetV1ConnectIntegrationsResponses, GetV1ConnectLinkedinSelectionByTokenData, GetV1ConnectLinkedinSelectionByTokenErrors, GetV1ConnectLinkedinSelectionByTokenResponses, GetV1HealthAuthData, GetV1HealthAuthResponses, GetV1HealthData, GetV1HealthResponses, GetV1NotificationsByIdData, GetV1NotificationsByIdErrors, GetV1NotificationsByIdResponses, GetV1NotificationsData, GetV1NotificationsResponses, GetV1PinterestBoardsData, GetV1PinterestBoardsErrors, GetV1PinterestBoardsResponses, GetV1PlatformsData, GetV1PlatformsResponses, GetV1PostsByPostIdData, GetV1PostsByPostIdErrors, GetV1PostsByPostIdResponses, GetV1PostsData, GetV1PostsErrors, GetV1PostsResponses, GetV1PostsScheduledData, GetV1PostsScheduledResponses, GetV1ProfilesByIdData, GetV1ProfilesByIdErrors, GetV1ProfilesByIdResponses, GetV1ProfilesData, GetV1ProfilesResponses, GetV1TiktokCreatorInfoData, GetV1TiktokCreatorInfoErrors, GetV1TiktokCreatorInfoResponses, GetV1UsageData, GetV1UsageErrors, GetV1UsageResponses, PatchV1AppsByIdData, PatchV1AppsByIdErrors, PatchV1AppsByIdResponses, PatchV1ConnectIntegrationsByIdData, PatchV1ConnectIntegrationsByIdErrors, PatchV1ConnectIntegrationsByIdResponses, PatchV1NotificationsByIdData, PatchV1NotificationsByIdErrors, PatchV1NotificationsByIdResponses, PatchV1PostsScheduledByPostIdData, PatchV1PostsScheduledByPostIdErrors, PatchV1PostsScheduledByPostIdResponses, PatchV1ProfilesByIdData, PatchV1ProfilesByIdErrors, PatchV1ProfilesByIdResponses, PostV1AiImageData, PostV1AiImageErrors, PostV1AiImageResponses, PostV1AiWriteData, PostV1AiWriteErrors, PostV1AiWriteResponses, PostV1AppsData, PostV1AppsErrors, PostV1AppsResponses, PostV1ConnectBlueskyAuthData, PostV1ConnectBlueskyAuthErrors, PostV1ConnectFacebookSelectionByTokenData, PostV1ConnectFacebookSelectionByTokenErrors, PostV1ConnectFacebookSelectionByTokenResponses, PostV1ConnectLinkedinSelectionByTokenData, PostV1ConnectLinkedinSelectionByTokenErrors, PostV1ConnectLinkedinSelectionByTokenResponses, PostV1MediaUploadData, PostV1MediaUploadErrors, PostV1MediaUploadResponses, PostV1NotificationsData, PostV1NotificationsErrors, PostV1NotificationsResponses, PostV1NotificationsTestData, PostV1NotificationsTestErrors, PostV1NotificationsTestResponses, PostV1PostsData, PostV1PostsErrors, PostV1PostsResponses, PostV1ProfilesData, PostV1ProfilesResponses, PutV1PostsScheduledByPostIdData, PutV1PostsScheduledByPostIdErrors, PutV1PostsScheduledByPostIdResponses } from './types.gen';
+import type { DeleteV1AppsByIdData, DeleteV1AppsByIdErrors, DeleteV1AppsByIdResponses, DeleteV1CommentsByCommentIdData, DeleteV1CommentsByCommentIdErrors, DeleteV1CommentsByCommentIdResponses, DeleteV1ConnectIntegrationsByIdData, DeleteV1ConnectIntegrationsByIdErrors, DeleteV1ConnectIntegrationsByIdResponses, DeleteV1NotificationsByIdData, DeleteV1NotificationsByIdErrors, DeleteV1NotificationsByIdResponses, DeleteV1PostsByPostIdData, DeleteV1PostsByPostIdErrors, DeleteV1PostsByPostIdResponses, DeleteV1PostsScheduledByPostIdData, DeleteV1PostsScheduledByPostIdErrors, DeleteV1PostsScheduledByPostIdResponses, DeleteV1ProfilesByIdData, DeleteV1ProfilesByIdErrors, DeleteV1ProfilesByIdResponses, GetV1AnalyticsData, GetV1AnalyticsErrors, GetV1AnalyticsResponses, GetV1AppsByIdData, GetV1AppsByIdErrors, GetV1AppsByIdResponses, GetV1AppsData, GetV1AppsResponses, GetV1CommentsData, GetV1CommentsErrors, GetV1CommentsResponses, GetV1ConnectByPlatformData, GetV1ConnectByPlatformErrors, GetV1ConnectByPlatformResponses, GetV1ConnectFacebookSelectionByTokenData, GetV1ConnectFacebookSelectionByTokenErrors, GetV1ConnectFacebookSelectionByTokenResponses, GetV1ConnectIntegrationsByIdData, GetV1ConnectIntegrationsByIdErrors, GetV1ConnectIntegrationsByIdResponses, GetV1ConnectIntegrationsData, GetV1ConnectIntegrationsResponses, GetV1ConnectLinkedinSelectionByTokenData, GetV1ConnectLinkedinSelectionByTokenErrors, GetV1ConnectLinkedinSelectionByTokenResponses, GetV1HealthAuthData, GetV1HealthAuthResponses, GetV1HealthData, GetV1HealthResponses, GetV1MessagesByConversationIdData, GetV1MessagesByConversationIdErrors, GetV1MessagesByConversationIdResponses, GetV1MessagesData, GetV1MessagesErrors, GetV1MessagesResponses, GetV1NotificationsByIdData, GetV1NotificationsByIdErrors, GetV1NotificationsByIdResponses, GetV1NotificationsData, GetV1NotificationsResponses, GetV1PinterestBoardsData, GetV1PinterestBoardsErrors, GetV1PinterestBoardsResponses, GetV1PlatformsData, GetV1PlatformsResponses, GetV1PostsByPostIdData, GetV1PostsByPostIdErrors, GetV1PostsByPostIdResponses, GetV1PostsData, GetV1PostsErrors, GetV1PostsResponses, GetV1PostsScheduledData, GetV1PostsScheduledResponses, GetV1ProfilesByIdData, GetV1ProfilesByIdErrors, GetV1ProfilesByIdResponses, GetV1ProfilesData, GetV1ProfilesResponses, GetV1TiktokCreatorInfoData, GetV1TiktokCreatorInfoErrors, GetV1TiktokCreatorInfoResponses, GetV1UsageData, GetV1UsageErrors, GetV1UsageResponses, PatchV1AppsByIdData, PatchV1AppsByIdErrors, PatchV1AppsByIdResponses, PatchV1CommentsByCommentIdData, PatchV1CommentsByCommentIdErrors, PatchV1CommentsByCommentIdResponses, PatchV1ConnectIntegrationsByIdData, PatchV1ConnectIntegrationsByIdErrors, PatchV1ConnectIntegrationsByIdResponses, PatchV1NotificationsByIdData, PatchV1NotificationsByIdErrors, PatchV1NotificationsByIdResponses, PatchV1PostsScheduledByPostIdData, PatchV1PostsScheduledByPostIdErrors, PatchV1PostsScheduledByPostIdResponses, PatchV1ProfilesByIdData, PatchV1ProfilesByIdErrors, PatchV1ProfilesByIdResponses, PostV1AiImageData, PostV1AiImageErrors, PostV1AiImageResponses, PostV1AiWriteData, PostV1AiWriteErrors, PostV1AiWriteResponses, PostV1AppsData, PostV1AppsErrors, PostV1AppsResponses, PostV1CommentsData, PostV1CommentsErrors, PostV1CommentsResponses, PostV1ConnectBlueskyAuthData, PostV1ConnectBlueskyAuthErrors, PostV1ConnectFacebookSelectionByTokenData, PostV1ConnectFacebookSelectionByTokenErrors, PostV1ConnectFacebookSelectionByTokenResponses, PostV1ConnectLinkedinSelectionByTokenData, PostV1ConnectLinkedinSelectionByTokenErrors, PostV1ConnectLinkedinSelectionByTokenResponses, PostV1MediaUploadData, PostV1MediaUploadErrors, PostV1MediaUploadResponses, PostV1MessagesData, PostV1MessagesErrors, PostV1MessagesResponses, PostV1NotificationsData, PostV1NotificationsErrors, PostV1NotificationsResponses, PostV1NotificationsTestData, PostV1NotificationsTestErrors, PostV1NotificationsTestResponses, PostV1PostsData, PostV1PostsErrors, PostV1PostsResponses, PostV1ProfilesData, PostV1ProfilesResponses, PutV1PostsScheduledByPostIdData, PutV1PostsScheduledByPostIdErrors, PutV1PostsScheduledByPostIdResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -20,7 +20,7 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
 
 class HeyApiClient {
     protected client: Client;
-
+    
     constructor(args?: {
         client?: Client;
     }) {
@@ -690,7 +690,108 @@ export class PostPeer extends HeyApiClient {
             }
         });
     }
-
+    
+    /**
+     * List comments on a post
+     *
+     * Fetch comments (and first-level replies) on a post from a connected Facebook Page, Instagram Business account, or Threads account. Requires the account to have the relevant Meta permissions approved (pages_read_user_content for Facebook, instagram_business_manage_comments for Instagram, threads_manage_replies for Threads).
+     */
+    public listComments<ThrowOnError extends boolean = false>(options: Options<GetV1CommentsData, ThrowOnError>): RequestResult<GetV1CommentsResponses, GetV1CommentsErrors, ThrowOnError> {
+        return (options.client ?? this.client).get<GetV1CommentsResponses, GetV1CommentsErrors, ThrowOnError>({
+            security: [{ name: 'x-access-key', type: 'apiKey' }],
+            url: '/v1/comments/',
+            ...options
+        });
+    }
+    
+    /**
+     * Create a comment or reply
+     *
+     * Post a top-level comment on an Instagram or Facebook post, or a top-level post on Threads (provide `postId`), or reply to an existing comment on Facebook, Instagram, or Threads (provide `commentId`).
+     */
+    public createComment<ThrowOnError extends boolean = false>(options: Options<PostV1CommentsData, ThrowOnError>): RequestResult<PostV1CommentsResponses, PostV1CommentsErrors, ThrowOnError> {
+        return (options.client ?? this.client).post<PostV1CommentsResponses, PostV1CommentsErrors, ThrowOnError>({
+            security: [{ name: 'x-access-key', type: 'apiKey' }],
+            url: '/v1/comments/',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Delete a comment
+     *
+     * Delete a comment on a Facebook Page post or Instagram Business post. Not supported on Threads (the API does not allow deleting others' replies).
+     */
+    public deleteComment<ThrowOnError extends boolean = false>(options: Options<DeleteV1CommentsByCommentIdData, ThrowOnError>): RequestResult<DeleteV1CommentsByCommentIdResponses, DeleteV1CommentsByCommentIdErrors, ThrowOnError> {
+        return (options.client ?? this.client).delete<DeleteV1CommentsByCommentIdResponses, DeleteV1CommentsByCommentIdErrors, ThrowOnError>({
+            security: [{ name: 'x-access-key', type: 'apiKey' }],
+            url: '/v1/comments/{commentId}',
+            ...options
+        });
+    }
+    
+    /**
+     * Hide or unhide a comment
+     *
+     * Hide or unhide a comment on an Instagram Business post. Pass `hidden: true` to hide, `hidden: false` to unhide. Instagram only.
+     */
+    public hideComment<ThrowOnError extends boolean = false>(options: Options<PatchV1CommentsByCommentIdData, ThrowOnError>): RequestResult<PatchV1CommentsByCommentIdResponses, PatchV1CommentsByCommentIdErrors, ThrowOnError> {
+        return (options.client ?? this.client).patch<PatchV1CommentsByCommentIdResponses, PatchV1CommentsByCommentIdErrors, ThrowOnError>({
+            security: [{ name: 'x-access-key', type: 'apiKey' }],
+            url: '/v1/comments/{commentId}',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * List conversations
+     *
+     * List DM conversations for a connected Instagram Business account. Requires instagram_business_manage_messages.
+     */
+    public listConversations<ThrowOnError extends boolean = false>(options: Options<GetV1MessagesData, ThrowOnError>): RequestResult<GetV1MessagesResponses, GetV1MessagesErrors, ThrowOnError> {
+        return (options.client ?? this.client).get<GetV1MessagesResponses, GetV1MessagesErrors, ThrowOnError>({
+            security: [{ name: 'x-access-key', type: 'apiKey' }],
+            url: '/v1/messages/',
+            ...options
+        });
+    }
+    
+    /**
+     * Send a message
+     *
+     * Send a DM reply on Instagram.
+     */
+    public sendMessage<ThrowOnError extends boolean = false>(options: Options<PostV1MessagesData, ThrowOnError>): RequestResult<PostV1MessagesResponses, PostV1MessagesErrors, ThrowOnError> {
+        return (options.client ?? this.client).post<PostV1MessagesResponses, PostV1MessagesErrors, ThrowOnError>({
+            security: [{ name: 'x-access-key', type: 'apiKey' }],
+            url: '/v1/messages/',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Get messages in a conversation
+     */
+    public getConversationMessages<ThrowOnError extends boolean = false>(options: Options<GetV1MessagesByConversationIdData, ThrowOnError>): RequestResult<GetV1MessagesByConversationIdResponses, GetV1MessagesByConversationIdErrors, ThrowOnError> {
+        return (options.client ?? this.client).get<GetV1MessagesByConversationIdResponses, GetV1MessagesByConversationIdErrors, ThrowOnError>({
+            security: [{ name: 'x-access-key', type: 'apiKey' }],
+            url: '/v1/messages/{conversationId}',
+            ...options
+        });
+    }
+    
     private _health?: Health;
     get health(): Health {
         return this._health ??= new Health({ client: this.client });

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.5
+
+- Added listing, creating, replying to, hiding, unhiding, and deleting comments on supported Meta platforms.
+- Added listing Instagram conversations, fetching their messages, and sending DM replies.
+
 ## 0.8.4
 
 - Added moving connected integrations between profiles.
