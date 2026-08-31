@@ -66,8 +66,12 @@ describe('PostPeer', () => {
     });
 
     expect(postPeer.posts.create).toBeTypeOf('function');
+    expect(postPeer.posts.retry).toBeTypeOf('function');
     expect(postPeer.posts.scheduled.edit).toBeTypeOf('function');
     expect(postPeer.posts.scheduled.reschedule).toBeTypeOf('function');
+    expect(postPeer.analytics.instagram.getFollowerStats).toBeTypeOf('function');
+    expect(postPeer.analytics.instagram.getAccountInsights).toBeTypeOf('function');
+    expect(postPeer.analytics.instagram.getDemographics).toBeTypeOf('function');
     expect(postPeer.connect.facebook.getSelection).toBeTypeOf('function');
     expect(postPeer.connect.facebook.submitSelection).toBeTypeOf('function');
     expect(postPeer.connect.integrations.get).toBeTypeOf('function');

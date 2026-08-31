@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.6
+
+- Added retrying failed platform targets for a post.
+- Added Instagram follower statistics, account insights, and audience demographics.
+- Added Trial Reels, Reel audio names, and idempotency keys for post creation.
+- Added integration insight-permission status and profile names.
+
 ## 0.8.5
 
 - Added listing, creating, replying to, hiding, unhiding, and deleting comments on supported Meta platforms.

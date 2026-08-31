@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { DeleteV1AppsByIdData, DeleteV1AppsByIdErrors, DeleteV1AppsByIdResponses, DeleteV1CommentsByCommentIdData, DeleteV1CommentsByCommentIdErrors, DeleteV1CommentsByCommentIdResponses, DeleteV1ConnectIntegrationsByIdData, DeleteV1ConnectIntegrationsByIdErrors, DeleteV1ConnectIntegrationsByIdResponses, DeleteV1NotificationsByIdData, DeleteV1NotificationsByIdErrors, DeleteV1NotificationsByIdResponses, DeleteV1PostsByPostIdData, DeleteV1PostsByPostIdErrors, DeleteV1PostsByPostIdResponses, DeleteV1PostsScheduledByPostIdData, DeleteV1PostsScheduledByPostIdErrors, DeleteV1PostsScheduledByPostIdResponses, DeleteV1ProfilesByIdData, DeleteV1ProfilesByIdErrors, DeleteV1ProfilesByIdResponses, GetV1AnalyticsData, GetV1AnalyticsErrors, GetV1AnalyticsResponses, GetV1AppsByIdData, GetV1AppsByIdErrors, GetV1AppsByIdResponses, GetV1AppsData, GetV1AppsResponses, GetV1CommentsData, GetV1CommentsErrors, GetV1CommentsResponses, GetV1ConnectByPlatformData, GetV1ConnectByPlatformErrors, GetV1ConnectByPlatformResponses, GetV1ConnectFacebookSelectionByTokenData, GetV1ConnectFacebookSelectionByTokenErrors, GetV1ConnectFacebookSelectionByTokenResponses, GetV1ConnectIntegrationsByIdData, GetV1ConnectIntegrationsByIdErrors, GetV1ConnectIntegrationsByIdResponses, GetV1ConnectIntegrationsData, GetV1ConnectIntegrationsResponses, GetV1ConnectLinkedinSelectionByTokenData, GetV1ConnectLinkedinSelectionByTokenErrors, GetV1ConnectLinkedinSelectionByTokenResponses, GetV1HealthAuthData, GetV1HealthAuthResponses, GetV1HealthData, GetV1HealthResponses, GetV1MessagesByConversationIdData, GetV1MessagesByConversationIdErrors, GetV1MessagesByConversationIdResponses, GetV1MessagesData, GetV1MessagesErrors, GetV1MessagesResponses, GetV1NotificationsByIdData, GetV1NotificationsByIdErrors, GetV1NotificationsByIdResponses, GetV1NotificationsData, GetV1NotificationsResponses, GetV1PinterestBoardsData, GetV1PinterestBoardsErrors, GetV1PinterestBoardsResponses, GetV1PlatformsData, GetV1PlatformsResponses, GetV1PostsByPostIdData, GetV1PostsByPostIdErrors, GetV1PostsByPostIdResponses, GetV1PostsData, GetV1PostsErrors, GetV1PostsResponses, GetV1PostsScheduledData, GetV1PostsScheduledResponses, GetV1ProfilesByIdData, GetV1ProfilesByIdErrors, GetV1ProfilesByIdResponses, GetV1ProfilesData, GetV1ProfilesResponses, GetV1TiktokCreatorInfoData, GetV1TiktokCreatorInfoErrors, GetV1TiktokCreatorInfoResponses, GetV1UsageData, GetV1UsageErrors, GetV1UsageResponses, PatchV1AppsByIdData, PatchV1AppsByIdErrors, PatchV1AppsByIdResponses, PatchV1CommentsByCommentIdData, PatchV1CommentsByCommentIdErrors, PatchV1CommentsByCommentIdResponses, PatchV1ConnectIntegrationsByIdData, PatchV1ConnectIntegrationsByIdErrors, PatchV1ConnectIntegrationsByIdResponses, PatchV1NotificationsByIdData, PatchV1NotificationsByIdErrors, PatchV1NotificationsByIdResponses, PatchV1PostsScheduledByPostIdData, PatchV1PostsScheduledByPostIdErrors, PatchV1PostsScheduledByPostIdResponses, PatchV1ProfilesByIdData, PatchV1ProfilesByIdErrors, PatchV1ProfilesByIdResponses, PostV1AiImageData, PostV1AiImageErrors, PostV1AiImageResponses, PostV1AiWriteData, PostV1AiWriteErrors, PostV1AiWriteResponses, PostV1AppsData, PostV1AppsErrors, PostV1AppsResponses, PostV1CommentsData, PostV1CommentsErrors, PostV1CommentsResponses, PostV1ConnectBlueskyAuthData, PostV1ConnectBlueskyAuthErrors, PostV1ConnectFacebookSelectionByTokenData, PostV1ConnectFacebookSelectionByTokenErrors, PostV1ConnectFacebookSelectionByTokenResponses, PostV1ConnectLinkedinSelectionByTokenData, PostV1ConnectLinkedinSelectionByTokenErrors, PostV1ConnectLinkedinSelectionByTokenResponses, PostV1MediaUploadData, PostV1MediaUploadErrors, PostV1MediaUploadResponses, PostV1MessagesData, PostV1MessagesErrors, PostV1MessagesResponses, PostV1NotificationsData, PostV1NotificationsErrors, PostV1NotificationsResponses, PostV1NotificationsTestData, PostV1NotificationsTestErrors, PostV1NotificationsTestResponses, PostV1PostsData, PostV1PostsErrors, PostV1PostsResponses, PostV1ProfilesData, PostV1ProfilesResponses, PutV1PostsScheduledByPostIdData, PutV1PostsScheduledByPostIdErrors, PutV1PostsScheduledByPostIdResponses } from './types.gen';
+import type { DeleteV1AppsByIdData, DeleteV1AppsByIdErrors, DeleteV1AppsByIdResponses, DeleteV1CommentsByCommentIdData, DeleteV1CommentsByCommentIdErrors, DeleteV1CommentsByCommentIdResponses, DeleteV1ConnectIntegrationsByIdData, DeleteV1ConnectIntegrationsByIdErrors, DeleteV1ConnectIntegrationsByIdResponses, DeleteV1NotificationsByIdData, DeleteV1NotificationsByIdErrors, DeleteV1NotificationsByIdResponses, DeleteV1PostsByPostIdData, DeleteV1PostsByPostIdErrors, DeleteV1PostsByPostIdResponses, DeleteV1PostsScheduledByPostIdData, DeleteV1PostsScheduledByPostIdErrors, DeleteV1PostsScheduledByPostIdResponses, DeleteV1ProfilesByIdData, DeleteV1ProfilesByIdErrors, DeleteV1ProfilesByIdResponses, GetV1AnalyticsData, GetV1AnalyticsErrors, GetV1AnalyticsInstagramAccountInsightsData, GetV1AnalyticsInstagramAccountInsightsErrors, GetV1AnalyticsInstagramAccountInsightsResponses, GetV1AnalyticsInstagramDemographicsData, GetV1AnalyticsInstagramDemographicsErrors, GetV1AnalyticsInstagramDemographicsResponses, GetV1AnalyticsInstagramFollowerStatsData, GetV1AnalyticsInstagramFollowerStatsErrors, GetV1AnalyticsInstagramFollowerStatsResponses, GetV1AnalyticsResponses, GetV1AppsByIdData, GetV1AppsByIdErrors, GetV1AppsByIdResponses, GetV1AppsData, GetV1AppsResponses, GetV1CommentsData, GetV1CommentsErrors, GetV1CommentsResponses, GetV1ConnectByPlatformData, GetV1ConnectByPlatformErrors, GetV1ConnectByPlatformResponses, GetV1ConnectFacebookSelectionByTokenData, GetV1ConnectFacebookSelectionByTokenErrors, GetV1ConnectFacebookSelectionByTokenResponses, GetV1ConnectIntegrationsByIdData, GetV1ConnectIntegrationsByIdErrors, GetV1ConnectIntegrationsByIdResponses, GetV1ConnectIntegrationsData, GetV1ConnectIntegrationsResponses, GetV1ConnectLinkedinSelectionByTokenData, GetV1ConnectLinkedinSelectionByTokenErrors, GetV1ConnectLinkedinSelectionByTokenResponses, GetV1HealthAuthData, GetV1HealthAuthResponses, GetV1HealthData, GetV1HealthResponses, GetV1MessagesByConversationIdData, GetV1MessagesByConversationIdErrors, GetV1MessagesByConversationIdResponses, GetV1MessagesData, GetV1MessagesErrors, GetV1MessagesResponses, GetV1NotificationsByIdData, GetV1NotificationsByIdErrors, GetV1NotificationsByIdResponses, GetV1NotificationsData, GetV1NotificationsResponses, GetV1PinterestBoardsData, GetV1PinterestBoardsErrors, GetV1PinterestBoardsResponses, GetV1PlatformsData, GetV1PlatformsResponses, GetV1PostsByPostIdData, GetV1PostsByPostIdErrors, GetV1PostsByPostIdResponses, GetV1PostsData, GetV1PostsErrors, GetV1PostsResponses, GetV1PostsScheduledData, GetV1PostsScheduledResponses, GetV1ProfilesByIdData, GetV1ProfilesByIdErrors, GetV1ProfilesByIdResponses, GetV1ProfilesData, GetV1ProfilesResponses, GetV1TiktokCreatorInfoData, GetV1TiktokCreatorInfoErrors, GetV1TiktokCreatorInfoResponses, GetV1UsageData, GetV1UsageErrors, GetV1UsageResponses, PatchV1AppsByIdData, PatchV1AppsByIdErrors, PatchV1AppsByIdResponses, PatchV1CommentsByCommentIdData, PatchV1CommentsByCommentIdErrors, PatchV1CommentsByCommentIdResponses, PatchV1ConnectIntegrationsByIdData, PatchV1ConnectIntegrationsByIdErrors, PatchV1ConnectIntegrationsByIdResponses, PatchV1NotificationsByIdData, PatchV1NotificationsByIdErrors, PatchV1NotificationsByIdResponses, PatchV1PostsScheduledByPostIdData, PatchV1PostsScheduledByPostIdErrors, PatchV1PostsScheduledByPostIdResponses, PatchV1ProfilesByIdData, PatchV1ProfilesByIdErrors, PatchV1ProfilesByIdResponses, PostV1AiImageData, PostV1AiImageErrors, PostV1AiImageResponses, PostV1AiWriteData, PostV1AiWriteErrors, PostV1AiWriteResponses, PostV1AppsData, PostV1AppsErrors, PostV1AppsResponses, PostV1CommentsData, PostV1CommentsErrors, PostV1CommentsResponses, PostV1ConnectBlueskyAuthData, PostV1ConnectBlueskyAuthErrors, PostV1ConnectFacebookSelectionByTokenData, PostV1ConnectFacebookSelectionByTokenErrors, PostV1ConnectFacebookSelectionByTokenResponses, PostV1ConnectLinkedinSelectionByTokenData, PostV1ConnectLinkedinSelectionByTokenErrors, PostV1ConnectLinkedinSelectionByTokenResponses, PostV1MediaUploadData, PostV1MediaUploadErrors, PostV1MediaUploadResponses, PostV1MessagesData, PostV1MessagesErrors, PostV1MessagesResponses, PostV1NotificationsData, PostV1NotificationsErrors, PostV1NotificationsResponses, PostV1NotificationsTestData, PostV1NotificationsTestErrors, PostV1NotificationsTestResponses, PostV1PostsByPostIdRetryData, PostV1PostsByPostIdRetryErrors, PostV1PostsByPostIdRetryResponses, PostV1PostsData, PostV1PostsErrors, PostV1PostsResponses, PostV1ProfilesData, PostV1ProfilesResponses, PutV1PostsScheduledByPostIdData, PutV1PostsScheduledByPostIdErrors, PutV1PostsScheduledByPostIdResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -373,6 +373,8 @@ export class Notifications extends HeyApiClient {
     
     /**
      * Create a notification subscription
+     *
+     * Create an email or webhook subscription. See the [webhook guide](/docs/webhooks) for request headers, payload fields, and signature verification.
      */
     public create<ThrowOnError extends boolean = false>(options: Options<PostV1NotificationsData, ThrowOnError>): RequestResult<PostV1NotificationsResponses, PostV1NotificationsErrors, ThrowOnError> {
         return (options.client ?? this.client).post<PostV1NotificationsResponses, PostV1NotificationsErrors, ThrowOnError>({
@@ -525,6 +527,23 @@ export class Posts extends HeyApiClient {
     }
     
     /**
+     * Retry the failed platforms of a post
+     *
+     * Re-publish only the platform targets that failed on a post. Omit scheduledFor to retry immediately, or pass scheduledFor (ISO 8601) to schedule the retry. Retried platforms are charged credits (they were refunded when they failed) and refunded again if they fail. Already-published platforms are never re-posted.
+     */
+    public retry<ThrowOnError extends boolean = false>(options: Options<PostV1PostsByPostIdRetryData, ThrowOnError>): RequestResult<PostV1PostsByPostIdRetryResponses, PostV1PostsByPostIdRetryErrors, ThrowOnError> {
+        return (options.client ?? this.client).post<PostV1PostsByPostIdRetryResponses, PostV1PostsByPostIdRetryErrors, ThrowOnError>({
+            security: [{ name: 'x-access-key', type: 'apiKey' }],
+            url: '/v1/posts/{postId}/retry',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
      * Delete a post by ID
      */
     public delete<ThrowOnError extends boolean = false>(options: Options<DeleteV1PostsByPostIdData, ThrowOnError>): RequestResult<DeleteV1PostsByPostIdResponses, DeleteV1PostsByPostIdErrors, ThrowOnError> {
@@ -569,6 +588,47 @@ export class Media extends HeyApiClient {
     }
 }
 
+export class Instagram extends HeyApiClient {
+    /**
+     * Get Instagram follower count
+     *
+     * Returns the connected Instagram professional account's live follower count. Historical growth requires daily snapshots and is not included. Each successful call costs 1 credit.
+     */
+    public getFollowerStats<ThrowOnError extends boolean = false>(options: Options<GetV1AnalyticsInstagramFollowerStatsData, ThrowOnError>): RequestResult<GetV1AnalyticsInstagramFollowerStatsResponses, GetV1AnalyticsInstagramFollowerStatsErrors, ThrowOnError> {
+        return (options.client ?? this.client).get<GetV1AnalyticsInstagramFollowerStatsResponses, GetV1AnalyticsInstagramFollowerStatsErrors, ThrowOnError>({
+            security: [{ name: 'x-access-key', type: 'apiKey' }],
+            url: '/v1/analytics/instagram/follower-stats',
+            ...options
+        });
+    }
+    
+    /**
+     * Get Instagram account insights
+     *
+     * Returns account-wide Instagram insights across feed, stories, explore, and profile activity. The date range defaults to the last 30 days and cannot exceed 90 days. Only reach supports daily time-series output. Missing Meta metrics are omitted rather than reported as zero. Each successful call costs 1 credit.
+     */
+    public getAccountInsights<ThrowOnError extends boolean = false>(options: Options<GetV1AnalyticsInstagramAccountInsightsData, ThrowOnError>): RequestResult<GetV1AnalyticsInstagramAccountInsightsResponses, GetV1AnalyticsInstagramAccountInsightsErrors, ThrowOnError> {
+        return (options.client ?? this.client).get<GetV1AnalyticsInstagramAccountInsightsResponses, GetV1AnalyticsInstagramAccountInsightsErrors, ThrowOnError>({
+            security: [{ name: 'x-access-key', type: 'apiKey' }],
+            url: '/v1/analytics/instagram/account-insights',
+            ...options
+        });
+    }
+    
+    /**
+     * Get Instagram demographics
+     *
+     * Returns Instagram follower, engaged-audience, or reached-audience demographics by age, city, country, and/or gender. Meta returns at most 45 entries per dimension, requires a sufficient audience, and may delay data by up to 48 hours. Each call costs 1 credit.
+     */
+    public getDemographics<ThrowOnError extends boolean = false>(options: Options<GetV1AnalyticsInstagramDemographicsData, ThrowOnError>): RequestResult<GetV1AnalyticsInstagramDemographicsResponses, GetV1AnalyticsInstagramDemographicsErrors, ThrowOnError> {
+        return (options.client ?? this.client).get<GetV1AnalyticsInstagramDemographicsResponses, GetV1AnalyticsInstagramDemographicsErrors, ThrowOnError>({
+            security: [{ name: 'x-access-key', type: 'apiKey' }],
+            url: '/v1/analytics/instagram/demographics',
+            ...options
+        });
+    }
+}
+
 export class Analytics extends HeyApiClient {
     /**
      * Get post analytics
@@ -581,6 +641,11 @@ export class Analytics extends HeyApiClient {
             url: '/v1/analytics/',
             ...options
         });
+    }
+    
+    private _instagram?: Instagram;
+    get instagram(): Instagram {
+        return this._instagram ??= new Instagram({ client: this.client });
     }
 }
 

@@ -131,7 +131,7 @@ export type TikTokConfigurations = {
      */
     brandOrganicToggle?: boolean;
     /**
-     * AI-generated content disclosure. Videos only. Defaults to false.
+     * AI-generated content disclosure for photo and video posts. Defaults to false.
      */
     isAigc?: boolean;
     /**
@@ -281,6 +281,15 @@ export type InstagramConfigurations = {
      */
     shareToFeed?: boolean;
     /**
+     * Reels-only. Publishes a single video as a Trial Reel, initially shown to non-followers.
+     */
+    trialParams?: {
+        /**
+         * Controls how a Trial Reel is shared with followers. MANUAL keeps graduation manual; SS_PERFORMANCE lets Instagram share it automatically when it performs well.
+         */
+        graduationStrategy: 'MANUAL' | 'SS_PERFORMANCE';
+    };
+    /**
      * Video-only. Public URL of an image Instagram will use as the cover frame for the Reel/video post. Ignored for image posts.
      */
     coverUrl?: string;
@@ -288,6 +297,10 @@ export type InstagramConfigurations = {
      * Video-only. Timestamp in milliseconds Instagram extracts as the cover frame. Ignored when coverUrl is set or for image posts.
      */
     thumbOffset?: number;
+    /**
+     * Reels-only. Sets the name shown for the Reel audio. Instagram does not allow selecting a track from its music library via the API, so the audio must already be in the video file; this only labels it.
+     */
+    audioName?: string;
     /**
      * Feed posts, carousels, and Reels only. Up to three Instagram usernames to invite as collaborators. Each account must accept the invitation in Instagram.
      */
@@ -500,6 +513,10 @@ export type PostPayload = {
      * IANA timezone for the scheduled time (e.g. America/New_York). Defaults to UTC.
      */
     timezone?: string;
+    /**
+     * Optional unique key to safely retry this request. If a post was already created with the same key for this project, the original result is returned instead of creating or publishing a duplicate. Scoped per project; reuse a fresh key for each distinct post.
+     */
+    idempotencyKey?: string;
 };
 
 export type GetV1HealthData = {
@@ -653,6 +670,10 @@ export type PostV1ConnectLinkedinSelectionByTokenResponses = {
              */
             profileId: string | null;
             /**
+             * Name of the profile (social group) this integration belongs to, or null when it has no profile. Only populated on the list endpoint so clients can label the group without fetching the full profiles list.
+             */
+            profileName?: string | null;
+            /**
              * The OAuth app (customer's own OAuth app) this integration was connected under, or null if postpeer's system app was used.
              */
             appId: string | null;
@@ -676,6 +697,10 @@ export type PostV1ConnectLinkedinSelectionByTokenResponses = {
              * Stable reason reconnection is required, or null while active
              */
             authFailureReason: 'token_expired' | 'access_revoked' | 'security_invalidation' | 'refresh_rejected' | unknown;
+            /**
+             * Whether this account can read analytics/insights. null = not determined yet, true = readable, false = the account did not grant the insights permission (auth can still be active). Reconnect and approve the analytics permission to fix a false.
+             */
+            insightsReadable: boolean | null;
             createdAt: string;
         }>;
     };
@@ -798,6 +823,10 @@ export type PostV1ConnectFacebookSelectionByTokenResponses = {
              */
             profileId: string | null;
             /**
+             * Name of the profile (social group) this integration belongs to, or null when it has no profile. Only populated on the list endpoint so clients can label the group without fetching the full profiles list.
+             */
+            profileName?: string | null;
+            /**
              * The OAuth app (customer's own OAuth app) this integration was connected under, or null if postpeer's system app was used.
              */
             appId: string | null;
@@ -821,6 +850,10 @@ export type PostV1ConnectFacebookSelectionByTokenResponses = {
              * Stable reason reconnection is required, or null while active
              */
             authFailureReason: 'token_expired' | 'access_revoked' | 'security_invalidation' | 'refresh_rejected' | unknown;
+            /**
+             * Whether this account can read analytics/insights. null = not determined yet, true = readable, false = the account did not grant the insights permission (auth can still be active). Reconnect and approve the analytics permission to fix a false.
+             */
+            insightsReadable: boolean | null;
             createdAt: string;
         }>;
     };
@@ -1013,6 +1046,10 @@ export type GetV1ConnectIntegrationsResponses = {
              */
             profileId: string | null;
             /**
+             * Name of the profile (social group) this integration belongs to, or null when it has no profile. Only populated on the list endpoint so clients can label the group without fetching the full profiles list.
+             */
+            profileName?: string | null;
+            /**
              * The OAuth app (customer's own OAuth app) this integration was connected under, or null if postpeer's system app was used.
              */
             appId: string | null;
@@ -1036,6 +1073,10 @@ export type GetV1ConnectIntegrationsResponses = {
              * Stable reason reconnection is required, or null while active
              */
             authFailureReason: 'token_expired' | 'access_revoked' | 'security_invalidation' | 'refresh_rejected' | unknown;
+            /**
+             * Whether this account can read analytics/insights. null = not determined yet, true = readable, false = the account did not grant the insights permission (auth can still be active). Reconnect and approve the analytics permission to fix a false.
+             */
+            insightsReadable: boolean | null;
             createdAt: string;
         }>;
     };
@@ -1144,6 +1185,10 @@ export type GetV1ConnectIntegrationsByIdResponses = {
              */
             profileId: string | null;
             /**
+             * Name of the profile (social group) this integration belongs to, or null when it has no profile. Only populated on the list endpoint so clients can label the group without fetching the full profiles list.
+             */
+            profileName?: string | null;
+            /**
              * The OAuth app (customer's own OAuth app) this integration was connected under, or null if postpeer's system app was used.
              */
             appId: string | null;
@@ -1167,6 +1212,10 @@ export type GetV1ConnectIntegrationsByIdResponses = {
              * Stable reason reconnection is required, or null while active
              */
             authFailureReason: 'token_expired' | 'access_revoked' | 'security_invalidation' | 'refresh_rejected' | unknown;
+            /**
+             * Whether this account can read analytics/insights. null = not determined yet, true = readable, false = the account did not grant the insights permission (auth can still be active). Reconnect and approve the analytics permission to fix a false.
+             */
+            insightsReadable: boolean | null;
             createdAt: string;
         } & {
             /**
@@ -1191,10 +1240,10 @@ export type GetV1ConnectIntegrationsByIdResponses = {
                  */
                 autoRefreshes: boolean;
                 /**
-                 * Whether this integration must complete OAuth again
+                 * Whether this integration should complete OAuth again — either the token needs re-auth, or (Instagram/Threads) the insights permission is missing so analytics calls will fail until reconnected. `valid` can still be true when only insights are missing, since publishing works.
                  */
                 reconnectRequired: boolean;
-                reason: 'token_expired' | 'access_revoked' | 'security_invalidation' | 'refresh_rejected' | unknown;
+                reason: 'token_expired' | 'access_revoked' | 'security_invalidation' | 'refresh_rejected' | 'insights_permission_missing' | unknown;
             };
             updatedAt: string;
         };
@@ -1286,6 +1335,10 @@ export type PatchV1ConnectIntegrationsByIdResponses = {
              */
             profileId: string | null;
             /**
+             * Name of the profile (social group) this integration belongs to, or null when it has no profile. Only populated on the list endpoint so clients can label the group without fetching the full profiles list.
+             */
+            profileName?: string | null;
+            /**
              * The OAuth app (customer's own OAuth app) this integration was connected under, or null if postpeer's system app was used.
              */
             appId: string | null;
@@ -1309,6 +1362,10 @@ export type PatchV1ConnectIntegrationsByIdResponses = {
              * Stable reason reconnection is required, or null while active
              */
             authFailureReason: 'token_expired' | 'access_revoked' | 'security_invalidation' | 'refresh_rejected' | unknown;
+            /**
+             * Whether this account can read analytics/insights. null = not determined yet, true = readable, false = the account did not grant the insights permission (auth can still be active). Reconnect and approve the analytics permission to fix a false.
+             */
+            insightsReadable: boolean | null;
             createdAt: string;
         };
     };
@@ -2447,6 +2504,10 @@ export type PostV1PostsData = {
          * IANA timezone for the scheduled time (e.g. America/New_York). Defaults to UTC.
          */
         timezone?: string;
+        /**
+         * Optional unique key to safely retry this request. If a post was already created with the same key for this project, the original result is returned instead of creating or publishing a duplicate. Scoped per project; reuse a fresh key for each distinct post.
+         */
+        idempotencyKey?: string;
     };
     path?: never;
     query?: never;
@@ -2527,6 +2588,109 @@ export type PostV1PostsResponses = {
 };
 
 export type PostV1PostsResponse = PostV1PostsResponses[keyof PostV1PostsResponses];
+
+export type PostV1PostsByPostIdRetryData = {
+    body: {
+        /**
+         * Optional ISO 8601 time to schedule the retry. Omit to retry immediately.
+         */
+        scheduledFor?: string;
+        /**
+         * IANA timezone for the scheduled retry (e.g. America/New_York). Defaults to UTC.
+         */
+        timezone?: string;
+    };
+    path: {
+        /**
+         * ID of the failed post to retry.
+         */
+        postId: string;
+    };
+    query?: never;
+    url: '/v1/posts/{postId}/retry';
+};
+
+export type PostV1PostsByPostIdRetryErrors = {
+    /**
+     * Default Response
+     */
+    400: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    402: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    403: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    404: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    503: {
+        success: boolean;
+        message: string;
+    };
+};
+
+export type PostV1PostsByPostIdRetryError = PostV1PostsByPostIdRetryErrors[keyof PostV1PostsByPostIdRetryErrors];
+
+export type PostV1PostsByPostIdRetryResponses = {
+    /**
+     * Default Response
+     */
+    202: {
+        /**
+         * false only when every platform failed
+         */
+        success: boolean;
+        status: 'draft' | 'pending' | 'scheduled' | 'publishing' | 'published' | 'failed' | 'partial';
+        /**
+         * ISO 8601 datetime the post is scheduled for (only present for scheduled posts)
+         */
+        scheduledFor?: string;
+        /**
+         * id of the saved Post document
+         */
+        postId: string;
+        platforms: Array<{
+            platform: 'twitter' | 'instagram' | 'youtube' | 'tiktok' | 'pinterest' | 'linkedin' | 'bluesky' | 'facebook' | 'threads' | 'googlebusiness';
+            /**
+             * For publish-now timeout fallback, true means the platform target was accepted and final status is still pending.
+             */
+            success: boolean;
+            /**
+             * Direct URL to the published post
+             */
+            platformPostUrl?: string;
+            /**
+             * Error message when success is false
+             */
+            error?: string;
+            /**
+             * Warning message when the post published but a non-critical follow-up action failed
+             */
+            warningMessage?: string;
+        }>;
+    };
+};
+
+export type PostV1PostsByPostIdRetryResponse = PostV1PostsByPostIdRetryResponses[keyof PostV1PostsByPostIdRetryResponses];
 
 export type DeleteV1PostsByPostIdData = {
     body?: never;
@@ -3077,6 +3241,274 @@ export type PostV1MediaUploadResponses = {
 
 export type PostV1MediaUploadResponse = PostV1MediaUploadResponses[keyof PostV1MediaUploadResponses];
 
+export type GetV1AnalyticsInstagramFollowerStatsData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Integration ID for the connected Instagram account.
+         */
+        accountId: string;
+    };
+    url: '/v1/analytics/instagram/follower-stats';
+};
+
+export type GetV1AnalyticsInstagramFollowerStatsErrors = {
+    /**
+     * Default Response
+     */
+    400: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    402: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    404: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    502: {
+        success: boolean;
+        message: string;
+    };
+};
+
+export type GetV1AnalyticsInstagramFollowerStatsError = GetV1AnalyticsInstagramFollowerStatsErrors[keyof GetV1AnalyticsInstagramFollowerStatsErrors];
+
+export type GetV1AnalyticsInstagramFollowerStatsResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        success: true;
+        accountId: string;
+        platform: 'instagram';
+        /**
+         * Live follower count. null when Meta does not make the value available.
+         */
+        currentFollowers: number | null;
+        fetchedAt: string;
+    };
+};
+
+export type GetV1AnalyticsInstagramFollowerStatsResponse = GetV1AnalyticsInstagramFollowerStatsResponses[keyof GetV1AnalyticsInstagramFollowerStatsResponses];
+
+export type GetV1AnalyticsInstagramAccountInsightsData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Integration ID for the connected Instagram account.
+         */
+        accountId: string;
+        /**
+         * Comma-separated account metrics. Valid metrics: reach, views, accounts_engaged, total_interactions, comments, likes, saves, shares, replies, reposts, follows_and_unfollows, profile_links_taps, profile_views.
+         */
+        metrics?: string;
+        /**
+         * Start date (YYYY-MM-DD). Defaults to 30 days ago.
+         */
+        since?: string;
+        /**
+         * End date (YYYY-MM-DD). Defaults to today.
+         */
+        until?: string;
+        /**
+         * total_value returns an aggregate; time_series returns daily reach values.
+         */
+        metricType?: 'total_value' | 'time_series';
+        /**
+         * Optional Meta breakdown dimension. Only valid with metricType=total_value.
+         */
+        breakdown?: 'media_product_type' | 'follow_type' | 'follower_type' | 'contact_button_type';
+    };
+    url: '/v1/analytics/instagram/account-insights';
+};
+
+export type GetV1AnalyticsInstagramAccountInsightsErrors = {
+    /**
+     * Default Response
+     */
+    400: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    402: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    403: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    404: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    502: {
+        success: boolean;
+        message: string;
+    };
+};
+
+export type GetV1AnalyticsInstagramAccountInsightsError = GetV1AnalyticsInstagramAccountInsightsErrors[keyof GetV1AnalyticsInstagramAccountInsightsErrors];
+
+export type GetV1AnalyticsInstagramAccountInsightsResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        success: true;
+        accountId: string;
+        platform: 'instagram';
+        dateRange: {
+            since: string;
+            until: string;
+        };
+        metricType: 'total_value' | 'time_series';
+        metrics: {
+            [key: string]: {
+                total: number;
+                values?: Array<{
+                    date: string;
+                    value: number;
+                }>;
+                breakdowns?: Array<{
+                    dimensionKeys: Array<string>;
+                    results: Array<{
+                        dimensionValues: Array<string>;
+                        value: number;
+                    }>;
+                }>;
+            };
+        };
+        dataDelay: string;
+    };
+};
+
+export type GetV1AnalyticsInstagramAccountInsightsResponse = GetV1AnalyticsInstagramAccountInsightsResponses[keyof GetV1AnalyticsInstagramAccountInsightsResponses];
+
+export type GetV1AnalyticsInstagramDemographicsData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Integration ID for the connected Instagram account.
+         */
+        accountId: string;
+        /**
+         * Audience whose demographic data should be returned.
+         */
+        metric?: 'follower_demographics' | 'engaged_audience_demographics' | 'reached_audience_demographics';
+        /**
+         * Comma-separated demographic dimensions: age, city, country, gender. Defaults to all four.
+         */
+        breakdown?: string;
+        /**
+         * Meta demographic timeframe. this_week covers the last 7 days; this_month covers the last 30 days.
+         */
+        timeframe?: 'this_week' | 'this_month';
+    };
+    url: '/v1/analytics/instagram/demographics';
+};
+
+export type GetV1AnalyticsInstagramDemographicsErrors = {
+    /**
+     * Default Response
+     */
+    400: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    402: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    403: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    404: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    502: {
+        success: boolean;
+        message: string;
+    };
+};
+
+export type GetV1AnalyticsInstagramDemographicsError = GetV1AnalyticsInstagramDemographicsErrors[keyof GetV1AnalyticsInstagramDemographicsErrors];
+
+export type GetV1AnalyticsInstagramDemographicsResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        success: true;
+        accountId: string;
+        platform: 'instagram';
+        metric: 'follower_demographics' | 'engaged_audience_demographics' | 'reached_audience_demographics';
+        timeframe: 'this_week' | 'this_month';
+        demographics: {
+            age?: Array<{
+                dimension: string;
+                value: number;
+            }>;
+            city?: Array<{
+                dimension: string;
+                value: number;
+            }>;
+            country?: Array<{
+                dimension: string;
+                value: number;
+            }>;
+            gender?: Array<{
+                dimension: string;
+                value: number;
+            }>;
+        };
+        note: string;
+    };
+};
+
+export type GetV1AnalyticsInstagramDemographicsResponse = GetV1AnalyticsInstagramDemographicsResponses[keyof GetV1AnalyticsInstagramDemographicsResponses];
+
 export type GetV1AnalyticsData = {
     body?: never;
     path?: never;
@@ -3162,6 +3594,14 @@ export type GetV1AnalyticsResponses = {
             postId: string | null;
             content: string | null;
             publishedAt: string | null;
+            /**
+             * Normalized media type when the platform exposes it.
+             */
+            mediaType?: 'image' | 'video' | 'reel' | 'carousel';
+            /**
+             * Post thumbnail or representative media URL, if available.
+             */
+            thumbnailUrl?: string | null;
             aggregated: {
                 impressions: number | null;
                 reach: number | null;
@@ -3175,6 +3615,18 @@ export type GetV1AnalyticsResponses = {
                  * Engagement rate (0-1). null when the platform does not report engagement.
                  */
                 engagementRate: number | null;
+                /**
+                 * Instagram Reels only. Average watch time per view, in seconds. null for other media/platforms.
+                 */
+                avgWatchTime?: number | null;
+                /**
+                 * Instagram Reels only. Total watch time in seconds, including replays. Meta flags this metric as in development, so it may be null.
+                 */
+                totalWatchTime?: number | null;
+                /**
+                 * Instagram Reels only. Reels skip rate as reported by Meta (reels_skip_rate, added Dec 2025) — the share of views that skipped past the reel. null for other media/platforms or when Meta has no value yet.
+                 */
+                skipRate?: number | null;
             };
             platforms: Array<{
                 platform: Platform;
@@ -3199,6 +3651,18 @@ export type GetV1AnalyticsResponses = {
                      * Engagement rate (0-1). null when the platform does not report engagement.
                      */
                     engagementRate: number | null;
+                    /**
+                     * Instagram Reels only. Average watch time per view, in seconds. null for other media/platforms.
+                     */
+                    avgWatchTime?: number | null;
+                    /**
+                     * Instagram Reels only. Total watch time in seconds, including replays. Meta flags this metric as in development, so it may be null.
+                     */
+                    totalWatchTime?: number | null;
+                    /**
+                     * Instagram Reels only. Reels skip rate as reported by Meta (reels_skip_rate, added Dec 2025) — the share of views that skipped past the reel. null for other media/platforms or when Meta has no value yet.
+                     */
+                    skipRate?: number | null;
                 };
             }>;
         };
@@ -3221,6 +3685,14 @@ export type GetV1AnalyticsResponses = {
             postId: string | null;
             content: string | null;
             publishedAt: string | null;
+            /**
+             * Normalized media type when the platform exposes it.
+             */
+            mediaType?: 'image' | 'video' | 'reel' | 'carousel';
+            /**
+             * Post thumbnail or representative media URL, if available.
+             */
+            thumbnailUrl?: string | null;
             aggregated: {
                 impressions: number | null;
                 reach: number | null;
@@ -3234,6 +3706,18 @@ export type GetV1AnalyticsResponses = {
                  * Engagement rate (0-1). null when the platform does not report engagement.
                  */
                 engagementRate: number | null;
+                /**
+                 * Instagram Reels only. Average watch time per view, in seconds. null for other media/platforms.
+                 */
+                avgWatchTime?: number | null;
+                /**
+                 * Instagram Reels only. Total watch time in seconds, including replays. Meta flags this metric as in development, so it may be null.
+                 */
+                totalWatchTime?: number | null;
+                /**
+                 * Instagram Reels only. Reels skip rate as reported by Meta (reels_skip_rate, added Dec 2025) — the share of views that skipped past the reel. null for other media/platforms or when Meta has no value yet.
+                 */
+                skipRate?: number | null;
             };
             platforms: Array<{
                 platform: Platform;
@@ -3258,6 +3742,18 @@ export type GetV1AnalyticsResponses = {
                      * Engagement rate (0-1). null when the platform does not report engagement.
                      */
                     engagementRate: number | null;
+                    /**
+                     * Instagram Reels only. Average watch time per view, in seconds. null for other media/platforms.
+                     */
+                    avgWatchTime?: number | null;
+                    /**
+                     * Instagram Reels only. Total watch time in seconds, including replays. Meta flags this metric as in development, so it may be null.
+                     */
+                    totalWatchTime?: number | null;
+                    /**
+                     * Instagram Reels only. Reels skip rate as reported by Meta (reels_skip_rate, added Dec 2025) — the share of views that skipped past the reel. null for other media/platforms or when Meta has no value yet.
+                     */
+                    skipRate?: number | null;
                 };
             }>;
         }>;
@@ -3305,7 +3801,28 @@ export type GetV1CommentsErrors = {
     /**
      * Default Response
      */
+    401: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    403: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
     404: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    429: {
         success: boolean;
         message: string;
     };
@@ -3392,6 +3909,13 @@ export type PostV1CommentsErrors = {
      * Default Response
      */
     400: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    402: {
         success: boolean;
         message: string;
     };
@@ -3678,6 +4202,13 @@ export type PostV1MessagesErrors = {
     /**
      * Default Response
      */
+    402: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
     404: {
         success: boolean;
         message: string;
@@ -3844,9 +4375,13 @@ export type GetV1UsageResponses = {
              */
             month: number;
             /**
-             * Credits used this month
+             * Subscription (monthly plan) credits used this month
              */
             count: number;
+            /**
+             * One-time / credit-pack credits used this month
+             */
+            purchasedCount: number;
             /**
              * Credits broken down by platform name
              */
