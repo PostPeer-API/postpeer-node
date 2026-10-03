@@ -44,7 +44,7 @@ export type TwitterConfigurations = {
             type: 'image' | 'video' | 'gif' | 'document';
             url: string;
             /**
-             * Thumbnail image URL for video items. Supported on YouTube regular videos (not Shorts). JPEG, PNG, or GIF, max 2 MB, min 640 px wide.
+             * Thumbnail image URL for Facebook videos and YouTube regular videos (not Shorts). YouTube accepts JPEG, PNG, or GIF, max 2 MB, min 640 px wide.
              */
             thumbnail?: string;
         }>;
@@ -255,6 +255,10 @@ export type BlueskyConfigurations = {
  */
 export type FacebookConfigurations = {
     /**
+     * Set to "story" to publish a Facebook Page Story with exactly one image or video. Omit for a feed post. Stories expire after 24 hours; captions, links, and custom thumbnails are ignored. published: false is not supported for Stories.
+     */
+    contentType?: 'story';
+    /**
      * When provided on a text-only post, Facebook renders a link preview card from this URL's Open Graph tags. Ignored when mediaItems are attached.
      */
     link?: string;
@@ -263,7 +267,7 @@ export type FacebookConfigurations = {
      */
     published?: boolean;
     /**
-     * Video posts only. Public URL of an image Facebook will use as the video's cover/thumbnail. Applied as a follow-up call after publish — if the upload fails, the post still succeeds (Facebook just auto-picks a frame). Ignored when no video is attached.
+     * Video posts only. Optional Facebook-specific override for mediaItems[].thumbnail. Applied as a follow-up call after publish — if the upload fails, the post still succeeds (Facebook just auto-picks a frame). Ignored when no video is attached.
      */
     videoThumbnailUrl?: string;
 };
@@ -383,12 +387,12 @@ export type PostPayload = {
         type: 'image' | 'video' | 'gif' | 'document';
         url: string;
         /**
-         * Thumbnail image URL for video items. Supported on YouTube regular videos (not Shorts). JPEG, PNG, or GIF, max 2 MB, min 640 px wide.
+         * Thumbnail image URL for Facebook videos and YouTube regular videos (not Shorts). YouTube accepts JPEG, PNG, or GIF, max 2 MB, min 640 px wide.
          */
         thumbnail?: string;
     }>;
     /**
-     * Target platform accounts to publish to
+     * Target platform accounts. Drafts may be saved without an account.
      */
     platforms: Array<{
         platform: 'twitter';
@@ -502,9 +506,13 @@ export type PostPayload = {
         platformSpecificData?: GoogleBusinessConfigurations;
     }>;
     /**
-     * Publish immediately. Required when scheduledFor is omitted.
+     * Publish immediately. scheduledFor takes precedence when provided.
      */
     publishNow?: boolean;
+    /**
+     * Save without publishing or scheduling. Cannot be combined with publishNow=true or scheduledFor.
+     */
+    saveAsDraft?: boolean;
     /**
      * ISO 8601 datetime to schedule the post for future publishing
      */
@@ -517,6 +525,41 @@ export type PostPayload = {
      * Optional unique key to safely retry this request. If a post was already created with the same key for this project, the original result is returned instead of creating or publishing a duplicate. Scoped per project; reuse a fresh key for each distinct post.
      */
     idempotencyKey?: string;
+};
+
+export type CreatePostResponse = {
+    /**
+     * false only when every platform failed
+     */
+    success: boolean;
+    status: 'draft' | 'pending' | 'scheduled' | 'publishing' | 'published' | 'failed' | 'partial';
+    /**
+     * ISO 8601 datetime the post is scheduled for (only present for scheduled posts)
+     */
+    scheduledFor?: string;
+    /**
+     * id of the saved Post document
+     */
+    postId: string;
+    platforms: Array<{
+        platform: 'twitter' | 'instagram' | 'youtube' | 'tiktok' | 'pinterest' | 'linkedin' | 'bluesky' | 'facebook' | 'threads' | 'googlebusiness';
+        /**
+         * For publish-now timeout fallback, true means the platform target was accepted and final status is still pending.
+         */
+        success: boolean;
+        /**
+         * Direct URL to the published post
+         */
+        platformPostUrl?: string;
+        /**
+         * Error message when success is false
+         */
+        error?: string;
+        /**
+         * Warning message when the post published but a non-critical follow-up action failed
+         */
+        warningMessage?: string;
+    }>;
 };
 
 export type GetV1HealthData = {
@@ -994,6 +1037,10 @@ export type GetV1ConnectIntegrationsData = {
          * Number of integrations to skip
          */
         offset?: number;
+        /**
+         * Sort by connection date or account name (username, then displayName, then platform user ID).
+         */
+        sortBy?: 'createdAt' | 'name';
         sort?: SortOrder;
     };
     url: '/v1/connect/integrations';
@@ -1246,6 +1293,10 @@ export type GetV1ConnectIntegrationsByIdResponses = {
                 reason: 'token_expired' | 'access_revoked' | 'security_invalidation' | 'refresh_rejected' | 'insights_permission_missing' | unknown;
             };
             updatedAt: string;
+            /**
+             * Whether this specific integration can import recent posts published outside PostPeer.
+             */
+            supportsExternalPostSync: boolean;
         };
     };
 };
@@ -1473,6 +1524,12 @@ export type DeleteV1ProfilesByIdErrors = {
      * Default Response
      */
     404: {
+        error: string;
+    };
+    /**
+     * Default Response
+     */
+    409: {
         error: string;
     };
 };
@@ -2254,6 +2311,10 @@ export type GetV1PostsData = {
     body?: never;
     path?: never;
     query?: {
+        /**
+         * Filter posts by where they were originally published.
+         */
+        origin?: 'all' | 'postpeer' | 'external';
         status?: 'draft' | 'pending' | 'scheduled' | 'publishing' | 'published' | 'failed' | 'partial';
         /**
          * Filter by platform (repeatable — OR logic)
@@ -2287,7 +2348,10 @@ export type GetV1PostsData = {
          * Number of posts to skip
          */
         offset?: number;
-        sort?: SortOrder;
+        /**
+         * Sort direction by createdAt
+         */
+        sort?: 'asc' | 'desc';
     };
     url: '/v1/posts/';
 };
@@ -2319,6 +2383,15 @@ export type GetV1PostsResponses = {
              * MongoDB ObjectId of the Post document
              */
             postId: string;
+            origin: 'postpeer' | 'external';
+            isExternal: boolean;
+            externalSource?: {
+                accountId: string;
+                platformPostId: string;
+                mediaType: 'image' | 'video' | 'reel' | 'carousel';
+                thumbnailUrl: string | null;
+                lastSyncedAt: string;
+            };
             content: string;
             status: 'draft' | 'pending' | 'scheduled' | 'publishing' | 'published' | 'failed' | 'partial';
             /**
@@ -2374,12 +2447,12 @@ export type PostV1PostsData = {
             type: 'image' | 'video' | 'gif' | 'document';
             url: string;
             /**
-             * Thumbnail image URL for video items. Supported on YouTube regular videos (not Shorts). JPEG, PNG, or GIF, max 2 MB, min 640 px wide.
+             * Thumbnail image URL for Facebook videos and YouTube regular videos (not Shorts). YouTube accepts JPEG, PNG, or GIF, max 2 MB, min 640 px wide.
              */
             thumbnail?: string;
         }>;
         /**
-         * Target platform accounts to publish to
+         * Target platform accounts. Drafts may be saved without an account.
          */
         platforms: Array<{
             platform: 'twitter';
@@ -2493,9 +2566,13 @@ export type PostV1PostsData = {
             platformSpecificData?: GoogleBusinessConfigurations;
         }>;
         /**
-         * Publish immediately. Required when scheduledFor is omitted.
+         * Publish immediately. scheduledFor takes precedence when provided.
          */
         publishNow?: boolean;
+        /**
+         * Save without publishing or scheduling. Cannot be combined with publishNow=true or scheduledFor.
+         */
+        saveAsDraft?: boolean;
         /**
          * ISO 8601 datetime to schedule the post for future publishing
          */
@@ -2551,40 +2628,11 @@ export type PostV1PostsResponses = {
     /**
      * Default Response
      */
-    202: {
-        /**
-         * false only when every platform failed
-         */
-        success: boolean;
-        status: 'draft' | 'pending' | 'scheduled' | 'publishing' | 'published' | 'failed' | 'partial';
-        /**
-         * ISO 8601 datetime the post is scheduled for (only present for scheduled posts)
-         */
-        scheduledFor?: string;
-        /**
-         * id of the saved Post document
-         */
-        postId: string;
-        platforms: Array<{
-            platform: 'twitter' | 'instagram' | 'youtube' | 'tiktok' | 'pinterest' | 'linkedin' | 'bluesky' | 'facebook' | 'threads' | 'googlebusiness';
-            /**
-             * For publish-now timeout fallback, true means the platform target was accepted and final status is still pending.
-             */
-            success: boolean;
-            /**
-             * Direct URL to the published post
-             */
-            platformPostUrl?: string;
-            /**
-             * Error message when success is false
-             */
-            error?: string;
-            /**
-             * Warning message when the post published but a non-critical follow-up action failed
-             */
-            warningMessage?: string;
-        }>;
-    };
+    200: CreatePostResponse;
+    /**
+     * Default Response
+     */
+    202: CreatePostResponse;
 };
 
 export type PostV1PostsResponse = PostV1PostsResponses[keyof PostV1PostsResponses];
@@ -2654,40 +2702,7 @@ export type PostV1PostsByPostIdRetryResponses = {
     /**
      * Default Response
      */
-    202: {
-        /**
-         * false only when every platform failed
-         */
-        success: boolean;
-        status: 'draft' | 'pending' | 'scheduled' | 'publishing' | 'published' | 'failed' | 'partial';
-        /**
-         * ISO 8601 datetime the post is scheduled for (only present for scheduled posts)
-         */
-        scheduledFor?: string;
-        /**
-         * id of the saved Post document
-         */
-        postId: string;
-        platforms: Array<{
-            platform: 'twitter' | 'instagram' | 'youtube' | 'tiktok' | 'pinterest' | 'linkedin' | 'bluesky' | 'facebook' | 'threads' | 'googlebusiness';
-            /**
-             * For publish-now timeout fallback, true means the platform target was accepted and final status is still pending.
-             */
-            success: boolean;
-            /**
-             * Direct URL to the published post
-             */
-            platformPostUrl?: string;
-            /**
-             * Error message when success is false
-             */
-            error?: string;
-            /**
-             * Warning message when the post published but a non-critical follow-up action failed
-             */
-            warningMessage?: string;
-        }>;
-    };
+    202: CreatePostResponse;
 };
 
 export type PostV1PostsByPostIdRetryResponse = PostV1PostsByPostIdRetryResponses[keyof PostV1PostsByPostIdRetryResponses];
@@ -2791,6 +2806,15 @@ export type GetV1PostsByPostIdResponses = {
              * MongoDB ObjectId of the Post document
              */
             postId: string;
+            origin: 'postpeer' | 'external';
+            isExternal: boolean;
+            externalSource?: {
+                accountId: string;
+                platformPostId: string;
+                mediaType: 'image' | 'video' | 'reel' | 'carousel';
+                thumbnailUrl: string | null;
+                lastSyncedAt: string;
+            };
             content: string;
             status: 'draft' | 'pending' | 'scheduled' | 'publishing' | 'published' | 'failed' | 'partial';
             /**
@@ -2832,6 +2856,245 @@ export type GetV1PostsByPostIdResponses = {
 };
 
 export type GetV1PostsByPostIdResponse = GetV1PostsByPostIdResponses[keyof GetV1PostsByPostIdResponses];
+
+export type PutV1PostsByPostIdData = {
+    body: PostPayload;
+    path: {
+        /**
+         * Post identifier
+         */
+        postId: string;
+    };
+    query?: never;
+    url: '/v1/posts/{postId}';
+};
+
+export type PutV1PostsByPostIdErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    402: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+    /**
+     * Default Response
+     */
+    503: ErrorResponse;
+};
+
+export type PutV1PostsByPostIdError = PutV1PostsByPostIdErrors[keyof PutV1PostsByPostIdErrors];
+
+export type PutV1PostsByPostIdResponses = {
+    /**
+     * Default Response
+     */
+    200: CreatePostResponse;
+    /**
+     * Default Response
+     */
+    202: CreatePostResponse;
+};
+
+export type PutV1PostsByPostIdResponse = PutV1PostsByPostIdResponses[keyof PutV1PostsByPostIdResponses];
+
+export type PostV1PostsSyncExternalData = {
+    /**
+     * Provide at most one of url or postId.
+     */
+    body: {
+        /**
+         * Connected PostPeer integration ID whose recent posts to sync.
+         */
+        accountId: string;
+        /**
+         * Platform post URL to locate among the account's recent posts.
+         */
+        url?: string;
+        /**
+         * Native platform post ID to locate.
+         */
+        postId?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/posts/sync-external';
+};
+
+export type PostV1PostsSyncExternalErrors = {
+    /**
+     * Default Response
+     */
+    400: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    404: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    409: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    502: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    503: {
+        success: boolean;
+        message: string;
+    };
+};
+
+export type PostV1PostsSyncExternalError = PostV1PostsSyncExternalErrors[keyof PostV1PostsSyncExternalErrors];
+
+export type PostV1PostsSyncExternalResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        success: true;
+        synced: {
+            /**
+             * Number of recent posts returned by the platform, capped at 50.
+             */
+            postsFound: number;
+            /**
+             * Number of posts inserted or refreshed in PostPeer.
+             */
+            postsSynced: number;
+            /**
+             * True when a recent or currently-running account sync prevented another live platform fetch.
+             */
+            skipped: boolean;
+        };
+        found?: boolean;
+        post?: {
+            /**
+             * Stable PostPeer post ID.
+             */
+            postId: string;
+            /**
+             * Where the post was originally published.
+             */
+            origin: 'postpeer' | 'external';
+            /**
+             * True when the post was originally published outside PostPeer.
+             */
+            isExternal: boolean;
+            platform: 'twitter' | 'instagram' | 'youtube' | 'tiktok' | 'pinterest' | 'linkedin' | 'bluesky' | 'facebook' | 'threads' | 'googlebusiness';
+            accountId: string;
+            platformPostId: string;
+            platformPostUrl: string | null;
+            content: string;
+            publishedAt: string | null;
+            mediaType: 'image' | 'video' | 'reel' | 'carousel';
+            thumbnailUrl: string | null;
+            analytics: {
+                impressions: number | null;
+                reach: number | null;
+                likes: number | null;
+                comments: number | null;
+                shares: number | null;
+                saves: number | null;
+                clicks: number | null;
+                views: number | null;
+                /**
+                 * Engagement rate (0-1). null when the platform does not report engagement.
+                 */
+                engagementRate: number | null;
+                /**
+                 * Instagram Reels only. Average watch time per view, in seconds. null for other media/platforms.
+                 */
+                avgWatchTime?: number | null;
+                /**
+                 * Instagram Reels only. Total watch time in seconds, including replays. Meta flags this metric as in development, so it may be null.
+                 */
+                totalWatchTime?: number | null;
+                /**
+                 * Instagram Reels only. Reels skip rate as reported by Meta (reels_skip_rate, added Dec 2025) — the share of views that skipped past the reel. null for other media/platforms or when Meta has no value yet.
+                 */
+                skipRate?: number | null;
+            };
+        } | unknown;
+        posts?: Array<{
+            /**
+             * Stable PostPeer post ID.
+             */
+            postId: string;
+            /**
+             * Where the post was originally published.
+             */
+            origin: 'postpeer' | 'external';
+            /**
+             * True when the post was originally published outside PostPeer.
+             */
+            isExternal: boolean;
+            platform: 'twitter' | 'instagram' | 'youtube' | 'tiktok' | 'pinterest' | 'linkedin' | 'bluesky' | 'facebook' | 'threads' | 'googlebusiness';
+            accountId: string;
+            platformPostId: string;
+            platformPostUrl: string | null;
+            content: string;
+            publishedAt: string | null;
+            mediaType: 'image' | 'video' | 'reel' | 'carousel';
+            thumbnailUrl: string | null;
+            analytics: {
+                impressions: number | null;
+                reach: number | null;
+                likes: number | null;
+                comments: number | null;
+                shares: number | null;
+                saves: number | null;
+                clicks: number | null;
+                views: number | null;
+                /**
+                 * Engagement rate (0-1). null when the platform does not report engagement.
+                 */
+                engagementRate: number | null;
+                /**
+                 * Instagram Reels only. Average watch time per view, in seconds. null for other media/platforms.
+                 */
+                avgWatchTime?: number | null;
+                /**
+                 * Instagram Reels only. Total watch time in seconds, including replays. Meta flags this metric as in development, so it may be null.
+                 */
+                totalWatchTime?: number | null;
+                /**
+                 * Instagram Reels only. Reels skip rate as reported by Meta (reels_skip_rate, added Dec 2025) — the share of views that skipped past the reel. null for other media/platforms or when Meta has no value yet.
+                 */
+                skipRate?: number | null;
+            };
+        }>;
+    };
+};
+
+export type PostV1PostsSyncExternalResponse = PostV1PostsSyncExternalResponses[keyof PostV1PostsSyncExternalResponses];
 
 export type GetV1PostsScheduledData = {
     body?: never;
@@ -2884,7 +3147,7 @@ export type GetV1PostsScheduledResponses = {
                 type: 'image' | 'video' | 'gif' | 'document';
                 url: string;
                 /**
-                 * Thumbnail image URL for video items. Supported on YouTube regular videos (not Shorts). JPEG, PNG, or GIF, max 2 MB, min 640 px wide.
+                 * Thumbnail image URL for Facebook videos and YouTube regular videos (not Shorts). YouTube accepts JPEG, PNG, or GIF, max 2 MB, min 640 px wide.
                  */
                 thumbnail?: string;
             }>;
@@ -3009,7 +3272,7 @@ export type PutV1PostsScheduledByPostIdData = {
             type: 'image' | 'video' | 'gif' | 'document';
             url: string;
             /**
-             * Thumbnail image URL for video items. Supported on YouTube regular videos (not Shorts). JPEG, PNG, or GIF, max 2 MB, min 640 px wide.
+             * Thumbnail image URL for Facebook videos and YouTube regular videos (not Shorts). YouTube accepts JPEG, PNG, or GIF, max 2 MB, min 640 px wide.
              */
             thumbnail?: string;
         }>;
@@ -3196,9 +3459,9 @@ export type PutV1PostsScheduledByPostIdResponses = {
      */
     200: {
         success: boolean;
-        message: string;
+        message?: string;
         postId: string;
-        scheduledFor: string;
+        scheduledFor?: string;
     };
 };
 
@@ -3519,11 +3782,11 @@ export type GetV1AnalyticsData = {
         postId?: string;
         platform?: Platform;
         /**
-         * Integration ID. Required for external ID lookups and source=platform.
+         * Integration ID. Required for native platform post ID lookups and source=platform.
          */
         accountId?: string;
         /**
-         * Where the result came from. "postpeer" = posts published via PostPeer (stored in our DB). "platform" = fetched directly from the connected platform account.
+         * Where the result came from. "postpeer" = stored in PostPeer, including synced external posts. "platform" = fetched live without requiring a stored record.
          */
         source?: 'postpeer' | 'platform';
         /**
@@ -3585,11 +3848,15 @@ export type GetV1AnalyticsResponses = {
         success: boolean;
         post: {
             /**
-             * Where the result came from. "postpeer" = posts published via PostPeer (stored in our DB). "platform" = fetched directly from the connected platform account.
+             * Where the result came from. "postpeer" = stored in PostPeer, including synced external posts. "platform" = fetched live without requiring a stored record.
              */
             source: 'postpeer' | 'platform';
             /**
-             * PostPeer post ID. null when source=platform (post fetched directly from the platform).
+             * Where a stored post was originally published. Present when source=postpeer.
+             */
+            origin?: 'postpeer' | 'external';
+            /**
+             * PostPeer post ID. External synced posts also receive an ID. null only when source=platform is fetched live.
              */
             postId: string | null;
             content: string | null;
@@ -3676,11 +3943,15 @@ export type GetV1AnalyticsResponses = {
         limit: number;
         posts: Array<{
             /**
-             * Where the result came from. "postpeer" = posts published via PostPeer (stored in our DB). "platform" = fetched directly from the connected platform account.
+             * Where the result came from. "postpeer" = stored in PostPeer, including synced external posts. "platform" = fetched live without requiring a stored record.
              */
             source: 'postpeer' | 'platform';
             /**
-             * PostPeer post ID. null when source=platform (post fetched directly from the platform).
+             * Where a stored post was originally published. Present when source=postpeer.
+             */
+            origin?: 'postpeer' | 'external';
+            /**
+             * PostPeer post ID. External synced posts also receive an ID. null only when source=platform is fetched live.
              */
             postId: string | null;
             content: string | null;
@@ -3769,7 +4040,7 @@ export type GetV1CommentsData = {
         /**
          * Platform to fetch comments from.
          */
-        platform: 'facebook' | 'instagram' | 'threads';
+        platform: 'facebook' | 'instagram' | 'threads' | 'linkedin';
         /**
          * Integration ID of the connected account.
          */
@@ -3881,7 +4152,7 @@ export type PostV1CommentsData = {
         /**
          * Platform to post the comment on.
          */
-        platform: 'facebook' | 'instagram' | 'threads';
+        platform: 'facebook' | 'instagram' | 'threads' | 'linkedin';
         /**
          * Integration ID.
          */
@@ -3961,7 +4232,7 @@ export type DeleteV1CommentsByCommentIdData = {
         commentId: string;
     };
     query: {
-        platform: 'facebook' | 'instagram' | 'threads';
+        platform: 'facebook' | 'instagram' | 'threads' | 'linkedin';
         /**
          * Integration ID.
          */
@@ -4009,7 +4280,7 @@ export type DeleteV1CommentsByCommentIdResponse = DeleteV1CommentsByCommentIdRes
 
 export type PatchV1CommentsByCommentIdData = {
     body: {
-        platform: 'facebook' | 'instagram' | 'threads';
+        platform: 'facebook' | 'instagram' | 'threads' | 'linkedin';
         /**
          * Integration ID.
          */
@@ -4309,6 +4580,388 @@ export type GetV1MessagesByConversationIdResponses = {
 
 export type GetV1MessagesByConversationIdResponse = GetV1MessagesByConversationIdResponses[keyof GetV1MessagesByConversationIdResponses];
 
+export type GetV1CommentAutomationsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        accountId?: string;
+    };
+    url: '/v1/comment-automations/';
+};
+
+export type GetV1CommentAutomationsErrors = {
+    /**
+     * Default Response
+     */
+    400: {
+        success: boolean;
+        message: string;
+    };
+};
+
+export type GetV1CommentAutomationsError = GetV1CommentAutomationsErrors[keyof GetV1CommentAutomationsErrors];
+
+export type GetV1CommentAutomationsResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        success: boolean;
+        automations: Array<{
+            id: string;
+            accountId: string;
+            platform: string;
+            name: string;
+            status: 'active' | 'paused';
+            trigger: {
+                postScope: 'any' | 'specific';
+                platformPostId: string | unknown;
+                postPermalink: string | unknown;
+                postId: string | unknown;
+                keywords: Array<string>;
+                matchMode: 'exact' | 'contains' | 'word';
+                excludeKeywords: Array<string>;
+            };
+            actions: {
+                publicReplies: Array<string>;
+                dmMessage: string;
+            };
+            stats: {
+                triggered: number;
+                succeeded: number;
+                failed: number;
+                lastRunAt: string | unknown;
+                lastError: string | unknown;
+            };
+            createdAt: string;
+            updatedAt: string;
+        }>;
+    };
+};
+
+export type GetV1CommentAutomationsResponse = GetV1CommentAutomationsResponses[keyof GetV1CommentAutomationsResponses];
+
+export type PostV1CommentAutomationsData = {
+    body: {
+        accountId: string;
+        name: string;
+        status?: 'active' | 'paused';
+        postScope: 'any' | 'specific';
+        platformPostId?: string;
+        postPermalink?: string;
+        keywords: Array<string>;
+        matchMode?: 'exact' | 'contains' | 'word';
+        excludeKeywords?: Array<string>;
+        publicReplies: Array<string>;
+        dmMessage: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/comment-automations/';
+};
+
+export type PostV1CommentAutomationsErrors = {
+    /**
+     * Default Response
+     */
+    400: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    404: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    424: {
+        success: boolean;
+        message: string;
+    };
+};
+
+export type PostV1CommentAutomationsError = PostV1CommentAutomationsErrors[keyof PostV1CommentAutomationsErrors];
+
+export type PostV1CommentAutomationsResponses = {
+    /**
+     * Default Response
+     */
+    201: {
+        success: boolean;
+        automation: {
+            id: string;
+            accountId: string;
+            platform: string;
+            name: string;
+            status: 'active' | 'paused';
+            trigger: {
+                postScope: 'any' | 'specific';
+                platformPostId: string | unknown;
+                postPermalink: string | unknown;
+                postId: string | unknown;
+                keywords: Array<string>;
+                matchMode: 'exact' | 'contains' | 'word';
+                excludeKeywords: Array<string>;
+            };
+            actions: {
+                publicReplies: Array<string>;
+                dmMessage: string;
+            };
+            stats: {
+                triggered: number;
+                succeeded: number;
+                failed: number;
+                lastRunAt: string | unknown;
+                lastError: string | unknown;
+            };
+            createdAt: string;
+            updatedAt: string;
+        };
+    };
+};
+
+export type PostV1CommentAutomationsResponse = PostV1CommentAutomationsResponses[keyof PostV1CommentAutomationsResponses];
+
+export type GetV1CommentAutomationsPostsData = {
+    body?: never;
+    path?: never;
+    query: {
+        accountId: string;
+        after?: string;
+    };
+    url: '/v1/comment-automations/posts';
+};
+
+export type GetV1CommentAutomationsPostsErrors = {
+    /**
+     * Default Response
+     */
+    400: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    404: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    502: {
+        success: boolean;
+        message: string;
+    };
+};
+
+export type GetV1CommentAutomationsPostsError = GetV1CommentAutomationsPostsErrors[keyof GetV1CommentAutomationsPostsErrors];
+
+export type GetV1CommentAutomationsPostsResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        success: boolean;
+        nextCursor: string | unknown;
+        posts: Array<{
+            id: string;
+            caption: string | unknown;
+            mediaType: string | unknown;
+            permalink: string | unknown;
+            previewUrl: string | unknown;
+            timestamp: string | unknown;
+        }>;
+    };
+};
+
+export type GetV1CommentAutomationsPostsResponse = GetV1CommentAutomationsPostsResponses[keyof GetV1CommentAutomationsPostsResponses];
+
+export type DeleteV1CommentAutomationsByIdData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/comment-automations/{id}';
+};
+
+export type DeleteV1CommentAutomationsByIdErrors = {
+    /**
+     * Default Response
+     */
+    400: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    404: {
+        success: boolean;
+        message: string;
+    };
+};
+
+export type DeleteV1CommentAutomationsByIdError = DeleteV1CommentAutomationsByIdErrors[keyof DeleteV1CommentAutomationsByIdErrors];
+
+export type DeleteV1CommentAutomationsByIdResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        success?: boolean;
+    };
+};
+
+export type DeleteV1CommentAutomationsByIdResponse = DeleteV1CommentAutomationsByIdResponses[keyof DeleteV1CommentAutomationsByIdResponses];
+
+export type PatchV1CommentAutomationsByIdData = {
+    body: {
+        name?: string;
+        status?: 'active' | 'paused';
+        postScope?: 'any' | 'specific';
+        platformPostId?: string;
+        postPermalink?: string;
+        keywords?: Array<string>;
+        matchMode?: 'exact' | 'contains' | 'word';
+        excludeKeywords?: Array<string>;
+        publicReplies?: Array<string>;
+        dmMessage?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/comment-automations/{id}';
+};
+
+export type PatchV1CommentAutomationsByIdErrors = {
+    /**
+     * Default Response
+     */
+    400: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    404: {
+        success: boolean;
+        message: string;
+    };
+};
+
+export type PatchV1CommentAutomationsByIdError = PatchV1CommentAutomationsByIdErrors[keyof PatchV1CommentAutomationsByIdErrors];
+
+export type PatchV1CommentAutomationsByIdResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        success: boolean;
+        automation: {
+            id: string;
+            accountId: string;
+            platform: string;
+            name: string;
+            status: 'active' | 'paused';
+            trigger: {
+                postScope: 'any' | 'specific';
+                platformPostId: string | unknown;
+                postPermalink: string | unknown;
+                postId: string | unknown;
+                keywords: Array<string>;
+                matchMode: 'exact' | 'contains' | 'word';
+                excludeKeywords: Array<string>;
+            };
+            actions: {
+                publicReplies: Array<string>;
+                dmMessage: string;
+            };
+            stats: {
+                triggered: number;
+                succeeded: number;
+                failed: number;
+                lastRunAt: string | unknown;
+                lastError: string | unknown;
+            };
+            createdAt: string;
+            updatedAt: string;
+        };
+    };
+};
+
+export type PatchV1CommentAutomationsByIdResponse = PatchV1CommentAutomationsByIdResponses[keyof PatchV1CommentAutomationsByIdResponses];
+
+export type GetV1CommentAutomationsByIdLogsData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: {
+        status?: 'running' | 'succeeded' | 'succeeded_with_warnings' | 'failed';
+        limit?: number;
+        skip?: number;
+    };
+    url: '/v1/comment-automations/{id}/logs';
+};
+
+export type GetV1CommentAutomationsByIdLogsErrors = {
+    /**
+     * Default Response
+     */
+    400: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    404: {
+        success: boolean;
+        message: string;
+    };
+};
+
+export type GetV1CommentAutomationsByIdLogsError = GetV1CommentAutomationsByIdLogsErrors[keyof GetV1CommentAutomationsByIdLogsErrors];
+
+export type GetV1CommentAutomationsByIdLogsResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        success: boolean;
+        logs: Array<{
+            id: string;
+            commentId: string;
+            commenterId: string;
+            commenterName: string | unknown;
+            commentText: string;
+            platformPostId: string;
+            status: 'running' | 'succeeded' | 'succeeded_with_warnings' | 'failed';
+            privateReplySent: boolean;
+            publicReplyStatus: 'sent' | 'failed' | 'skipped';
+            error: string | unknown;
+            createdAt: string;
+        }>;
+        pagination: {
+            total: number;
+            limit: number;
+            skip: number;
+            hasMore: boolean;
+        };
+    };
+};
+
+export type GetV1CommentAutomationsByIdLogsResponse = GetV1CommentAutomationsByIdLogsResponses[keyof GetV1CommentAutomationsByIdLogsResponses];
+
 export type GetV1UsageData = {
     body?: never;
     path?: never;
@@ -4555,6 +5208,63 @@ export type GetV1TiktokCreatorInfoResponses = {
 };
 
 export type GetV1TiktokCreatorInfoResponse = GetV1TiktokCreatorInfoResponses[keyof GetV1TiktokCreatorInfoResponses];
+
+export type GetV1LinkedinOrganizationLookupData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * LinkedIn company URL or vanity name, for example https://www.linkedin.com/company/linkedin or linkedin.
+         */
+        company: string;
+        /**
+         * Integration ID of the LinkedIn account used to authorize the lookup. If omitted, uses the first connected LinkedIn account.
+         */
+        accountId?: string;
+    };
+    url: '/v1/linkedin/organization-lookup';
+};
+
+export type GetV1LinkedinOrganizationLookupErrors = {
+    /**
+     * Default Response
+     */
+    400: {
+        error: string;
+    };
+    /**
+     * Default Response
+     */
+    404: {
+        error: string;
+    };
+    /**
+     * Default Response
+     */
+    502: {
+        error: string;
+    };
+};
+
+export type GetV1LinkedinOrganizationLookupError = GetV1LinkedinOrganizationLookupErrors[keyof GetV1LinkedinOrganizationLookupErrors];
+
+export type GetV1LinkedinOrganizationLookupResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        success: true;
+        organization: {
+            id: string;
+            name: string | unknown;
+            vanityName: string;
+            urn: string;
+            url: string;
+        };
+    };
+};
+
+export type GetV1LinkedinOrganizationLookupResponse = GetV1LinkedinOrganizationLookupResponses[keyof GetV1LinkedinOrganizationLookupResponses];
 
 export type PostV1AiWriteData = {
     body: {

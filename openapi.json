@@ -128,7 +128,7 @@
                       },
                       "thumbnail": {
                         "format": "uri",
-                        "description": "Thumbnail image URL for video items. Supported on YouTube regular videos (not Shorts). JPEG, PNG, or GIF, max 2 MB, min 640 px wide.",
+                        "description": "Thumbnail image URL for Facebook videos and YouTube regular videos (not Shorts). YouTube accepts JPEG, PNG, or GIF, max 2 MB, min 640 px wide.",
                         "type": "string"
                       }
                     }
@@ -422,6 +422,13 @@
         "description": "Pass this object in platformSpecificData when posting to Facebook Pages.",
         "type": "object",
         "properties": {
+          "contentType": {
+            "description": "Set to \"story\" to publish a Facebook Page Story with exactly one image or video. Omit for a feed post. Stories expire after 24 hours; captions, links, and custom thumbnails are ignored. published: false is not supported for Stories.",
+            "type": "string",
+            "enum": [
+              "story"
+            ]
+          },
           "link": {
             "format": "uri",
             "description": "When provided on a text-only post, Facebook renders a link preview card from this URL's Open Graph tags. Ignored when mediaItems are attached.",
@@ -433,7 +440,7 @@
           },
           "videoThumbnailUrl": {
             "format": "uri",
-            "description": "Video posts only. Public URL of an image Facebook will use as the video's cover/thumbnail. Applied as a follow-up call after publish — if the upload fails, the post still succeeds (Facebook just auto-picks a frame). Ignored when no video is attached.",
+            "description": "Video posts only. Optional Facebook-specific override for mediaItems[].thumbnail. Applied as a follow-up call after publish — if the upload fails, the post still succeeds (Facebook just auto-picks a frame). Ignored when no video is attached.",
             "type": "string"
           }
         }
@@ -632,15 +639,14 @@
                 },
                 "thumbnail": {
                   "format": "uri",
-                  "description": "Thumbnail image URL for video items. Supported on YouTube regular videos (not Shorts). JPEG, PNG, or GIF, max 2 MB, min 640 px wide.",
+                  "description": "Thumbnail image URL for Facebook videos and YouTube regular videos (not Shorts). YouTube accepts JPEG, PNG, or GIF, max 2 MB, min 640 px wide.",
                   "type": "string"
                 }
               }
             }
           },
           "platforms": {
-            "minItems": 1,
-            "description": "Target platform accounts to publish to",
+            "description": "Target platform accounts. Drafts may be saved without an account.",
             "type": "array",
             "items": {
               "type": "object",
@@ -922,7 +928,11 @@
             }
           },
           "publishNow": {
-            "description": "Publish immediately. Required when scheduledFor is omitted.",
+            "description": "Publish immediately. scheduledFor takes precedence when provided.",
+            "type": "boolean"
+          },
+          "saveAsDraft": {
+            "description": "Save without publishing or scheduling. Cannot be combined with publishNow=true or scheduledFor.",
             "type": "boolean"
           },
           "scheduledFor": {
@@ -939,6 +949,85 @@
             "maxLength": 255,
             "description": "Optional unique key to safely retry this request. If a post was already created with the same key for this project, the original result is returned instead of creating or publishing a duplicate. Scoped per project; reuse a fresh key for each distinct post.",
             "type": "string"
+          }
+        }
+      },
+      "CreatePostResponse": {
+        "type": "object",
+        "required": [
+          "success",
+          "status",
+          "postId",
+          "platforms"
+        ],
+        "properties": {
+          "success": {
+            "description": "false only when every platform failed",
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "pending",
+              "scheduled",
+              "publishing",
+              "published",
+              "failed",
+              "partial"
+            ]
+          },
+          "scheduledFor": {
+            "format": "date-time",
+            "description": "ISO 8601 datetime the post is scheduled for (only present for scheduled posts)",
+            "type": "string"
+          },
+          "postId": {
+            "description": "id of the saved Post document",
+            "type": "string"
+          },
+          "platforms": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "platform",
+                "success"
+              ],
+              "properties": {
+                "platform": {
+                  "type": "string",
+                  "enum": [
+                    "twitter",
+                    "instagram",
+                    "youtube",
+                    "tiktok",
+                    "pinterest",
+                    "linkedin",
+                    "bluesky",
+                    "facebook",
+                    "threads",
+                    "googlebusiness"
+                  ]
+                },
+                "success": {
+                  "description": "For publish-now timeout fallback, true means the platform target was accepted and final status is still pending.",
+                  "type": "boolean"
+                },
+                "platformPostUrl": {
+                  "description": "Direct URL to the published post",
+                  "type": "string"
+                },
+                "error": {
+                  "description": "Error message when success is false",
+                  "type": "string"
+                },
+                "warningMessage": {
+                  "description": "Warning message when the post published but a non-critical follow-up action failed",
+                  "type": "string"
+                }
+              }
+            }
           }
         }
       }
@@ -2148,6 +2237,29 @@
           },
           {
             "schema": {
+              "default": "createdAt",
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "createdAt"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "name"
+                  ]
+                }
+              ]
+            },
+            "in": "query",
+            "name": "sortBy",
+            "required": false,
+            "description": "Sort by connection date or account name (username, then displayName, then platform user ID)."
+          },
+          {
+            "schema": {
               "$ref": "#/components/schemas/SortOrder"
             },
             "in": "query",
@@ -2575,7 +2687,8 @@
                             "accessTokenExpiresAt",
                             "refreshTokenExpiresAt",
                             "tokenStatus",
-                            "updatedAt"
+                            "updatedAt",
+                            "supportsExternalPostSync"
                           ],
                           "properties": {
                             "scopes": {
@@ -2660,6 +2773,10 @@
                             "updatedAt": {
                               "format": "date-time",
                               "type": "string"
+                            },
+                            "supportsExternalPostSync": {
+                              "description": "Whether this specific integration can import recent posts published outside PostPeer.",
+                              "type": "boolean"
                             }
                           }
                         }
@@ -3523,7 +3640,7 @@
         "tags": [
           "Profiles"
         ],
-        "description": "Soft-deletes the profile. Existing integrations bound to it keep their profileId — they are not orphaned, but listing /v1/profiles will no longer surface this row.",
+        "description": "Soft-deletes an empty profile. Move or disconnect active integrations before deleting their profile.",
         "parameters": [
           {
             "schema": {
@@ -3582,6 +3699,24 @@
             }
           },
           "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
             "description": "Default Response",
             "content": {
               "application/json": {
@@ -5473,10 +5608,11 @@
     "/v1/posts/": {
       "post": {
         "operationId": "createPost",
-        "summary": "Publish a post to one or more social media platforms",
+        "summary": "Create, publish, or schedule a post",
         "tags": [
           "Posts"
         ],
+        "description": "Set saveAsDraft=true to save without accounts or credits, publishNow=true to publish immediately, or provide scheduledFor to schedule it.",
         "requestBody": {
           "required": true,
           "content": {
@@ -5519,15 +5655,14 @@
                         },
                         "thumbnail": {
                           "format": "uri",
-                          "description": "Thumbnail image URL for video items. Supported on YouTube regular videos (not Shorts). JPEG, PNG, or GIF, max 2 MB, min 640 px wide.",
+                          "description": "Thumbnail image URL for Facebook videos and YouTube regular videos (not Shorts). YouTube accepts JPEG, PNG, or GIF, max 2 MB, min 640 px wide.",
                           "type": "string"
                         }
                       }
                     }
                   },
                   "platforms": {
-                    "minItems": 1,
-                    "description": "Target platform accounts to publish to",
+                    "description": "Target platform accounts. Drafts may be saved without an account.",
                     "type": "array",
                     "items": {
                       "type": "object",
@@ -5809,7 +5944,11 @@
                     }
                   },
                   "publishNow": {
-                    "description": "Publish immediately. Required when scheduledFor is omitted.",
+                    "description": "Publish immediately. scheduledFor takes precedence when provided.",
+                    "type": "boolean"
+                  },
+                  "saveAsDraft": {
+                    "description": "Save without publishing or scheduling. Cannot be combined with publishNow=true or scheduledFor.",
                     "type": "boolean"
                   },
                   "scheduledFor": {
@@ -5848,88 +5987,22 @@
           }
         ],
         "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatePostResponse"
+                }
+              }
+            }
+          },
           "202": {
             "description": "Default Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "status",
-                    "postId",
-                    "platforms"
-                  ],
-                  "properties": {
-                    "success": {
-                      "description": "false only when every platform failed",
-                      "type": "boolean"
-                    },
-                    "status": {
-                      "type": "string",
-                      "enum": [
-                        "draft",
-                        "pending",
-                        "scheduled",
-                        "publishing",
-                        "published",
-                        "failed",
-                        "partial"
-                      ]
-                    },
-                    "scheduledFor": {
-                      "format": "date-time",
-                      "description": "ISO 8601 datetime the post is scheduled for (only present for scheduled posts)",
-                      "type": "string"
-                    },
-                    "postId": {
-                      "description": "id of the saved Post document",
-                      "type": "string"
-                    },
-                    "platforms": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "required": [
-                          "platform",
-                          "success"
-                        ],
-                        "properties": {
-                          "platform": {
-                            "type": "string",
-                            "enum": [
-                              "twitter",
-                              "instagram",
-                              "youtube",
-                              "tiktok",
-                              "pinterest",
-                              "linkedin",
-                              "bluesky",
-                              "facebook",
-                              "threads",
-                              "googlebusiness"
-                            ]
-                          },
-                          "success": {
-                            "description": "For publish-now timeout fallback, true means the platform target was accepted and final status is still pending.",
-                            "type": "boolean"
-                          },
-                          "platformPostUrl": {
-                            "description": "Direct URL to the published post",
-                            "type": "string"
-                          },
-                          "error": {
-                            "description": "Error message when success is false",
-                            "type": "string"
-                          },
-                          "warningMessage": {
-                            "description": "Warning message when the post published but a non-critical follow-up action failed",
-                            "type": "string"
-                          }
-                        }
-                      }
-                    }
-                  }
+                  "$ref": "#/components/schemas/CreatePostResponse"
                 }
               }
             }
@@ -6032,6 +6105,35 @@
         ],
         "description": "Returns a paginated list of posts. Filter by status, platform (OR logic), and date ranges. Published posts include platformPostUrl per platform.",
         "parameters": [
+          {
+            "schema": {
+              "default": "all",
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "all"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "postpeer"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "external"
+                  ]
+                }
+              ]
+            },
+            "in": "query",
+            "name": "origin",
+            "required": false,
+            "description": "Filter posts by where they were originally published."
+          },
           {
             "schema": {
               "type": "string",
@@ -6147,11 +6249,17 @@
           },
           {
             "schema": {
-              "$ref": "#/components/schemas/SortOrder"
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "default": "desc"
             },
             "in": "query",
             "name": "sort",
-            "required": false
+            "required": false,
+            "description": "Sort direction by createdAt"
           }
         ],
         "security": [
@@ -6186,6 +6294,8 @@
                         "type": "object",
                         "required": [
                           "postId",
+                          "origin",
+                          "isExternal",
                           "content",
                           "status",
                           "scheduledFor",
@@ -6201,6 +6311,61 @@
                           "postId": {
                             "description": "MongoDB ObjectId of the Post document",
                             "type": "string"
+                          },
+                          "origin": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "postpeer"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "external"
+                                ]
+                              }
+                            ]
+                          },
+                          "isExternal": {
+                            "type": "boolean"
+                          },
+                          "externalSource": {
+                            "type": "object",
+                            "required": [
+                              "accountId",
+                              "platformPostId",
+                              "mediaType",
+                              "thumbnailUrl",
+                              "lastSyncedAt"
+                            ],
+                            "properties": {
+                              "accountId": {
+                                "type": "string"
+                              },
+                              "platformPostId": {
+                                "type": "string"
+                              },
+                              "mediaType": {
+                                "type": "string",
+                                "enum": [
+                                  "image",
+                                  "video",
+                                  "reel",
+                                  "carousel"
+                                ],
+                                "nullable": true
+                              },
+                              "thumbnailUrl": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "lastSyncedAt": {
+                                "format": "date-time",
+                                "type": "string"
+                              }
+                            }
                           },
                           "content": {
                             "type": "string"
@@ -6433,83 +6598,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "status",
-                    "postId",
-                    "platforms"
-                  ],
-                  "properties": {
-                    "success": {
-                      "description": "false only when every platform failed",
-                      "type": "boolean"
-                    },
-                    "status": {
-                      "type": "string",
-                      "enum": [
-                        "draft",
-                        "pending",
-                        "scheduled",
-                        "publishing",
-                        "published",
-                        "failed",
-                        "partial"
-                      ]
-                    },
-                    "scheduledFor": {
-                      "format": "date-time",
-                      "description": "ISO 8601 datetime the post is scheduled for (only present for scheduled posts)",
-                      "type": "string"
-                    },
-                    "postId": {
-                      "description": "id of the saved Post document",
-                      "type": "string"
-                    },
-                    "platforms": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "required": [
-                          "platform",
-                          "success"
-                        ],
-                        "properties": {
-                          "platform": {
-                            "type": "string",
-                            "enum": [
-                              "twitter",
-                              "instagram",
-                              "youtube",
-                              "tiktok",
-                              "pinterest",
-                              "linkedin",
-                              "bluesky",
-                              "facebook",
-                              "threads",
-                              "googlebusiness"
-                            ]
-                          },
-                          "success": {
-                            "description": "For publish-now timeout fallback, true means the platform target was accepted and final status is still pending.",
-                            "type": "boolean"
-                          },
-                          "platformPostUrl": {
-                            "description": "Direct URL to the published post",
-                            "type": "string"
-                          },
-                          "error": {
-                            "description": "Error message when success is false",
-                            "type": "string"
-                          },
-                          "warningMessage": {
-                            "description": "Warning message when the post published but a non-critical follow-up action failed",
-                            "type": "string"
-                          }
-                        }
-                      }
-                    }
-                  }
+                  "$ref": "#/components/schemas/CreatePostResponse"
                 }
               }
             }
@@ -6669,6 +6758,8 @@
                       "type": "object",
                       "required": [
                         "postId",
+                        "origin",
+                        "isExternal",
                         "content",
                         "status",
                         "scheduledFor",
@@ -6684,6 +6775,61 @@
                         "postId": {
                           "description": "MongoDB ObjectId of the Post document",
                           "type": "string"
+                        },
+                        "origin": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "postpeer"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "external"
+                              ]
+                            }
+                          ]
+                        },
+                        "isExternal": {
+                          "type": "boolean"
+                        },
+                        "externalSource": {
+                          "type": "object",
+                          "required": [
+                            "accountId",
+                            "platformPostId",
+                            "mediaType",
+                            "thumbnailUrl",
+                            "lastSyncedAt"
+                          ],
+                          "properties": {
+                            "accountId": {
+                              "type": "string"
+                            },
+                            "platformPostId": {
+                              "type": "string"
+                            },
+                            "mediaType": {
+                              "type": "string",
+                              "enum": [
+                                "image",
+                                "video",
+                                "reel",
+                                "carousel"
+                              ],
+                              "nullable": true
+                            },
+                            "thumbnailUrl": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "lastSyncedAt": {
+                              "format": "date-time",
+                              "type": "string"
+                            }
+                          }
                         },
                         "content": {
                           "type": "string"
@@ -6862,6 +7008,122 @@
           }
         }
       },
+      "put": {
+        "operationId": "editPost",
+        "summary": "Edit a draft or scheduled post",
+        "tags": [
+          "Posts"
+        ],
+        "description": "Replaces an editable post. Drafts remain drafts with saveAsDraft=true, publish immediately with publishNow=true, or become scheduled with scheduledFor. Scheduled posts keep their schedule.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostPayload"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "postId",
+            "required": true,
+            "description": "Post identifier"
+          }
+        ],
+        "security": [
+          {
+            "accessKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatePostResponse"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatePostResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
       "delete": {
         "operationId": "deletePost",
         "summary": "Delete a post by ID",
@@ -7024,6 +7286,543 @@
         }
       }
     },
+    "/v1/posts/sync-external": {
+      "post": {
+        "operationId": "syncExternalPosts",
+        "summary": "Sync recent posts published outside PostPeer",
+        "tags": [
+          "Posts",
+          "Analytics"
+        ],
+        "description": "Fetches at most the 50 most recent posts from one connected account and stores posts published outside PostPeer. Existing PostPeer posts are updated instead of duplicated. Provide url or postId to verify one post. Requests are debounced per account for 15 seconds. Supported accounts: Twitter, YouTube, Pinterest, LinkedIn organization pages, TikTok, Facebook, Instagram, Threads, and Google Business.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "description": "Provide at most one of url or postId.",
+                "type": "object",
+                "required": [
+                  "accountId"
+                ],
+                "properties": {
+                  "accountId": {
+                    "description": "Connected PostPeer integration ID whose recent posts to sync.",
+                    "type": "string"
+                  },
+                  "url": {
+                    "minLength": 1,
+                    "description": "Platform post URL to locate among the account's recent posts.",
+                    "type": "string"
+                  },
+                  "postId": {
+                    "minLength": 1,
+                    "description": "Native platform post ID to locate.",
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "description": "Provide at most one of url or postId."
+        },
+        "security": [
+          {
+            "accessKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "synced"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "synced": {
+                      "type": "object",
+                      "required": [
+                        "postsFound",
+                        "postsSynced",
+                        "skipped"
+                      ],
+                      "properties": {
+                        "postsFound": {
+                          "minimum": 0,
+                          "description": "Number of recent posts returned by the platform, capped at 50.",
+                          "type": "integer"
+                        },
+                        "postsSynced": {
+                          "minimum": 0,
+                          "description": "Number of posts inserted or refreshed in PostPeer.",
+                          "type": "integer"
+                        },
+                        "skipped": {
+                          "description": "True when a recent or currently-running account sync prevented another live platform fetch.",
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "found": {
+                      "type": "boolean"
+                    },
+                    "post": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "postId",
+                            "origin",
+                            "isExternal",
+                            "platform",
+                            "accountId",
+                            "platformPostId",
+                            "platformPostUrl",
+                            "content",
+                            "publishedAt",
+                            "mediaType",
+                            "thumbnailUrl",
+                            "analytics"
+                          ],
+                          "properties": {
+                            "postId": {
+                              "description": "Stable PostPeer post ID.",
+                              "type": "string"
+                            },
+                            "origin": {
+                              "description": "Where the post was originally published.",
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "postpeer"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "external"
+                                  ]
+                                }
+                              ]
+                            },
+                            "isExternal": {
+                              "description": "True when the post was originally published outside PostPeer.",
+                              "type": "boolean"
+                            },
+                            "platform": {
+                              "type": "string",
+                              "enum": [
+                                "twitter",
+                                "instagram",
+                                "youtube",
+                                "tiktok",
+                                "pinterest",
+                                "linkedin",
+                                "bluesky",
+                                "facebook",
+                                "threads",
+                                "googlebusiness"
+                              ]
+                            },
+                            "accountId": {
+                              "type": "string"
+                            },
+                            "platformPostId": {
+                              "type": "string"
+                            },
+                            "platformPostUrl": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "content": {
+                              "type": "string"
+                            },
+                            "publishedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "nullable": true
+                            },
+                            "mediaType": {
+                              "type": "string",
+                              "enum": [
+                                "image",
+                                "video",
+                                "reel",
+                                "carousel"
+                              ],
+                              "nullable": true
+                            },
+                            "thumbnailUrl": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "analytics": {
+                              "type": "object",
+                              "required": [
+                                "impressions",
+                                "reach",
+                                "likes",
+                                "comments",
+                                "shares",
+                                "saves",
+                                "clicks",
+                                "views",
+                                "engagementRate"
+                              ],
+                              "properties": {
+                                "impressions": {
+                                  "type": "number",
+                                  "nullable": true
+                                },
+                                "reach": {
+                                  "type": "number",
+                                  "nullable": true
+                                },
+                                "likes": {
+                                  "type": "number",
+                                  "nullable": true
+                                },
+                                "comments": {
+                                  "type": "number",
+                                  "nullable": true
+                                },
+                                "shares": {
+                                  "type": "number",
+                                  "nullable": true
+                                },
+                                "saves": {
+                                  "type": "number",
+                                  "nullable": true
+                                },
+                                "clicks": {
+                                  "type": "number",
+                                  "nullable": true
+                                },
+                                "views": {
+                                  "type": "number",
+                                  "nullable": true
+                                },
+                                "engagementRate": {
+                                  "type": "number",
+                                  "nullable": true,
+                                  "description": "Engagement rate (0-1). null when the platform does not report engagement."
+                                },
+                                "avgWatchTime": {
+                                  "type": "number",
+                                  "nullable": true,
+                                  "description": "Instagram Reels only. Average watch time per view, in seconds. null for other media/platforms."
+                                },
+                                "totalWatchTime": {
+                                  "type": "number",
+                                  "nullable": true,
+                                  "description": "Instagram Reels only. Total watch time in seconds, including replays. Meta flags this metric as in development, so it may be null."
+                                },
+                                "skipRate": {
+                                  "type": "number",
+                                  "nullable": true,
+                                  "description": "Instagram Reels only. Reels skip rate as reported by Meta (reels_skip_rate, added Dec 2025) — the share of views that skipped past the reel. null for other media/platforms or when Meta has no value yet."
+                                }
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "posts": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "postId",
+                          "origin",
+                          "isExternal",
+                          "platform",
+                          "accountId",
+                          "platformPostId",
+                          "platformPostUrl",
+                          "content",
+                          "publishedAt",
+                          "mediaType",
+                          "thumbnailUrl",
+                          "analytics"
+                        ],
+                        "properties": {
+                          "postId": {
+                            "description": "Stable PostPeer post ID.",
+                            "type": "string"
+                          },
+                          "origin": {
+                            "description": "Where the post was originally published.",
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "postpeer"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "external"
+                                ]
+                              }
+                            ]
+                          },
+                          "isExternal": {
+                            "description": "True when the post was originally published outside PostPeer.",
+                            "type": "boolean"
+                          },
+                          "platform": {
+                            "type": "string",
+                            "enum": [
+                              "twitter",
+                              "instagram",
+                              "youtube",
+                              "tiktok",
+                              "pinterest",
+                              "linkedin",
+                              "bluesky",
+                              "facebook",
+                              "threads",
+                              "googlebusiness"
+                            ]
+                          },
+                          "accountId": {
+                            "type": "string"
+                          },
+                          "platformPostId": {
+                            "type": "string"
+                          },
+                          "platformPostUrl": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "content": {
+                            "type": "string"
+                          },
+                          "publishedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true
+                          },
+                          "mediaType": {
+                            "type": "string",
+                            "enum": [
+                              "image",
+                              "video",
+                              "reel",
+                              "carousel"
+                            ],
+                            "nullable": true
+                          },
+                          "thumbnailUrl": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "analytics": {
+                            "type": "object",
+                            "required": [
+                              "impressions",
+                              "reach",
+                              "likes",
+                              "comments",
+                              "shares",
+                              "saves",
+                              "clicks",
+                              "views",
+                              "engagementRate"
+                            ],
+                            "properties": {
+                              "impressions": {
+                                "type": "number",
+                                "nullable": true
+                              },
+                              "reach": {
+                                "type": "number",
+                                "nullable": true
+                              },
+                              "likes": {
+                                "type": "number",
+                                "nullable": true
+                              },
+                              "comments": {
+                                "type": "number",
+                                "nullable": true
+                              },
+                              "shares": {
+                                "type": "number",
+                                "nullable": true
+                              },
+                              "saves": {
+                                "type": "number",
+                                "nullable": true
+                              },
+                              "clicks": {
+                                "type": "number",
+                                "nullable": true
+                              },
+                              "views": {
+                                "type": "number",
+                                "nullable": true
+                              },
+                              "engagementRate": {
+                                "type": "number",
+                                "nullable": true,
+                                "description": "Engagement rate (0-1). null when the platform does not report engagement."
+                              },
+                              "avgWatchTime": {
+                                "type": "number",
+                                "nullable": true,
+                                "description": "Instagram Reels only. Average watch time per view, in seconds. null for other media/platforms."
+                              },
+                              "totalWatchTime": {
+                                "type": "number",
+                                "nullable": true,
+                                "description": "Instagram Reels only. Total watch time in seconds, including replays. Meta flags this metric as in development, so it may be null."
+                              },
+                              "skipRate": {
+                                "type": "number",
+                                "nullable": true,
+                                "description": "Instagram Reels only. Reels skip rate as reported by Meta (reels_skip_rate, added Dec 2025) — the share of views that skipped past the reel. null for other media/platforms or when Meta has no value yet."
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/posts/scheduled/": {
       "get": {
         "operationId": "listScheduledPosts",
@@ -7148,7 +7947,7 @@
                                 },
                                 "thumbnail": {
                                   "format": "uri",
-                                  "description": "Thumbnail image URL for video items. Supported on YouTube regular videos (not Shorts). JPEG, PNG, or GIF, max 2 MB, min 640 px wide.",
+                                  "description": "Thumbnail image URL for Facebook videos and YouTube regular videos (not Shorts). YouTube accepts JPEG, PNG, or GIF, max 2 MB, min 640 px wide.",
                                   "type": "string"
                                 }
                               }
@@ -7445,7 +8244,7 @@
         "tags": [
           "Schedule"
         ],
-        "description": "Replaces the editable fields of a scheduled post: text content, media attachments, target platforms + platform-specific data, and optionally the scheduled time/timezone. Re-validates each platform and reconciles the credit difference. Only works while the post is still scheduled.",
+        "description": "Deprecated: use PUT /v1/posts/:postId. Replaces the editable fields of a scheduled post and reconciles credits.",
         "requestBody": {
           "required": true,
           "content": {
@@ -7488,7 +8287,7 @@
                         },
                         "thumbnail": {
                           "format": "uri",
-                          "description": "Thumbnail image URL for video items. Supported on YouTube regular videos (not Shorts). JPEG, PNG, or GIF, max 2 MB, min 640 px wide.",
+                          "description": "Thumbnail image URL for Facebook videos and YouTube regular videos (not Shorts). YouTube accepts JPEG, PNG, or GIF, max 2 MB, min 640 px wide.",
                           "type": "string"
                         }
                       }
@@ -7801,6 +8600,7 @@
             "required": true
           }
         ],
+        "deprecated": true,
         "security": [
           {
             "accessKey": []
@@ -7815,9 +8615,7 @@
                   "type": "object",
                   "required": [
                     "success",
-                    "message",
-                    "postId",
-                    "scheduledFor"
+                    "postId"
                   ],
                   "properties": {
                     "success": {
@@ -8985,7 +9783,7 @@
             "in": "query",
             "name": "accountId",
             "required": false,
-            "description": "Integration ID. Required for external ID lookups and source=platform."
+            "description": "Integration ID. Required for native platform post ID lookups and source=platform."
           },
           {
             "schema": {
@@ -8998,7 +9796,7 @@
             "in": "query",
             "name": "source",
             "required": false,
-            "description": "Where the result came from. \"postpeer\" = posts published via PostPeer (stored in our DB). \"platform\" = fetched directly from the connected platform account."
+            "description": "Where the result came from. \"postpeer\" = stored in PostPeer, including synced external posts. \"platform\" = fetched live without requiring a stored record."
           },
           {
             "schema": {
@@ -9113,12 +9911,29 @@
                                 "postpeer",
                                 "platform"
                               ],
-                              "description": "Where the result came from. \"postpeer\" = posts published via PostPeer (stored in our DB). \"platform\" = fetched directly from the connected platform account."
+                              "description": "Where the result came from. \"postpeer\" = stored in PostPeer, including synced external posts. \"platform\" = fetched live without requiring a stored record."
+                            },
+                            "origin": {
+                              "description": "Where a stored post was originally published. Present when source=postpeer.",
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "postpeer"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "external"
+                                  ]
+                                }
+                              ]
                             },
                             "postId": {
                               "type": "string",
                               "nullable": true,
-                              "description": "PostPeer post ID. null when source=platform (post fetched directly from the platform)."
+                              "description": "PostPeer post ID. External synced posts also receive an ID. null only when source=platform is fetched live."
                             },
                             "content": {
                               "type": "string",
@@ -9356,12 +10171,29 @@
                                   "postpeer",
                                   "platform"
                                 ],
-                                "description": "Where the result came from. \"postpeer\" = posts published via PostPeer (stored in our DB). \"platform\" = fetched directly from the connected platform account."
+                                "description": "Where the result came from. \"postpeer\" = stored in PostPeer, including synced external posts. \"platform\" = fetched live without requiring a stored record."
+                              },
+                              "origin": {
+                                "description": "Where a stored post was originally published. Present when source=postpeer.",
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "postpeer"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "external"
+                                    ]
+                                  }
+                                ]
                               },
                               "postId": {
                                 "type": "string",
                                 "nullable": true,
-                                "description": "PostPeer post ID. null when source=platform (post fetched directly from the platform)."
+                                "description": "PostPeer post ID. External synced posts also receive an ID. null only when source=platform is fetched live."
                               },
                               "content": {
                                 "type": "string",
@@ -9636,7 +10468,7 @@
         "tags": [
           "Comments"
         ],
-        "description": "Fetch comments (and first-level replies) on a post from a connected Facebook Page, Instagram Business account, or Threads account. Requires the account to have the relevant Meta permissions approved (pages_read_user_content for Facebook, instagram_business_manage_comments for Instagram, threads_manage_replies for Threads).",
+        "description": "Fetch comments (and first-level replies) on a post from a connected Facebook Page, Instagram Business account, Threads account, or LinkedIn account. Requires the account to have the relevant permissions approved (pages_read_user_content for Facebook, instagram_business_manage_comments for Instagram, threads_manage_replies for Threads, Community Management social-feed scopes for LinkedIn).",
         "parameters": [
           {
             "schema": {
@@ -9644,7 +10476,8 @@
               "enum": [
                 "facebook",
                 "instagram",
-                "threads"
+                "threads",
+                "linkedin"
               ]
             },
             "in": "query",
@@ -9964,7 +10797,7 @@
         "tags": [
           "Comments"
         ],
-        "description": "Post a top-level comment on an Instagram or Facebook post, or a top-level post on Threads (provide `postId`), or reply to an existing comment on Facebook, Instagram, or Threads (provide `commentId`).",
+        "description": "Post a top-level comment on an Instagram, Facebook, or LinkedIn post, or a top-level post on Threads (provide `postId`), or reply to an existing comment on Facebook, Instagram, Threads, or LinkedIn (provide `commentId`).",
         "requestBody": {
           "required": true,
           "content": {
@@ -9983,7 +10816,8 @@
                     "enum": [
                       "facebook",
                       "instagram",
-                      "threads"
+                      "threads",
+                      "linkedin"
                     ],
                     "description": "Platform to post the comment on."
                   },
@@ -10136,7 +10970,7 @@
         "tags": [
           "Comments"
         ],
-        "description": "Delete a comment on a Facebook Page post or Instagram Business post. Not supported on Threads (the API does not allow deleting others' replies).",
+        "description": "Delete a comment on a Facebook Page post, Instagram Business post, or LinkedIn post. Not supported on Threads (the API does not allow deleting others' replies).",
         "parameters": [
           {
             "schema": {
@@ -10144,7 +10978,8 @@
               "enum": [
                 "facebook",
                 "instagram",
-                "threads"
+                "threads",
+                "linkedin"
               ]
             },
             "in": "query",
@@ -10287,7 +11122,8 @@
                     "enum": [
                       "facebook",
                       "instagram",
-                      "threads"
+                      "threads",
+                      "linkedin"
                     ]
                   },
                   "accountId": {
@@ -11031,6 +11867,1676 @@
         }
       }
     },
+    "/v1/comment-automations/": {
+      "get": {
+        "operationId": "listCommentAutomations",
+        "tags": [
+          "Automations"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "accountId",
+            "required": false
+          }
+        ],
+        "security": [
+          {
+            "accessKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "automations"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "automations": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "accountId",
+                          "platform",
+                          "name",
+                          "status",
+                          "trigger",
+                          "actions",
+                          "stats",
+                          "createdAt",
+                          "updatedAt"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "accountId": {
+                            "type": "string"
+                          },
+                          "platform": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "active"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "paused"
+                                ]
+                              }
+                            ]
+                          },
+                          "trigger": {
+                            "type": "object",
+                            "required": [
+                              "postScope",
+                              "platformPostId",
+                              "postPermalink",
+                              "postId",
+                              "keywords",
+                              "matchMode",
+                              "excludeKeywords"
+                            ],
+                            "properties": {
+                              "postScope": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "any"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "specific"
+                                    ]
+                                  }
+                                ]
+                              },
+                              "platformPostId": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "postPermalink": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "postId": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "keywords": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "matchMode": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "exact"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "contains"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "word"
+                                    ]
+                                  }
+                                ]
+                              },
+                              "excludeKeywords": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          },
+                          "actions": {
+                            "type": "object",
+                            "required": [
+                              "publicReplies",
+                              "dmMessage"
+                            ],
+                            "properties": {
+                              "publicReplies": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "dmMessage": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "stats": {
+                            "type": "object",
+                            "required": [
+                              "triggered",
+                              "succeeded",
+                              "failed",
+                              "lastRunAt",
+                              "lastError"
+                            ],
+                            "properties": {
+                              "triggered": {
+                                "type": "number"
+                              },
+                              "succeeded": {
+                                "type": "number"
+                              },
+                              "failed": {
+                                "type": "number"
+                              },
+                              "lastRunAt": {
+                                "anyOf": [
+                                  {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "lastError": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          "createdAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "updatedAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createCommentAutomation",
+        "tags": [
+          "Automations"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "type": "object",
+                "required": [
+                  "accountId",
+                  "name",
+                  "postScope",
+                  "keywords",
+                  "publicReplies",
+                  "dmMessage"
+                ],
+                "properties": {
+                  "accountId": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "type": "string"
+                  },
+                  "status": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "active"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "paused"
+                        ]
+                      }
+                    ]
+                  },
+                  "postScope": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "any"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "specific"
+                        ]
+                      }
+                    ]
+                  },
+                  "platformPostId": {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "postPermalink": {
+                    "format": "uri",
+                    "type": "string"
+                  },
+                  "keywords": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "minLength": 1,
+                      "maxLength": 60,
+                      "type": "string"
+                    }
+                  },
+                  "matchMode": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "exact"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "contains"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "word"
+                        ]
+                      }
+                    ]
+                  },
+                  "excludeKeywords": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "minLength": 1,
+                      "maxLength": 60,
+                      "type": "string"
+                    }
+                  },
+                  "publicReplies": {
+                    "maxItems": 5,
+                    "type": "array",
+                    "items": {
+                      "minLength": 1,
+                      "maxLength": 500,
+                      "type": "string"
+                    }
+                  },
+                  "dmMessage": {
+                    "minLength": 1,
+                    "maxLength": 1000,
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "accessKey": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "automation"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "automation": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "accountId",
+                        "platform",
+                        "name",
+                        "status",
+                        "trigger",
+                        "actions",
+                        "stats",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "accountId": {
+                          "type": "string"
+                        },
+                        "platform": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "active"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "paused"
+                              ]
+                            }
+                          ]
+                        },
+                        "trigger": {
+                          "type": "object",
+                          "required": [
+                            "postScope",
+                            "platformPostId",
+                            "postPermalink",
+                            "postId",
+                            "keywords",
+                            "matchMode",
+                            "excludeKeywords"
+                          ],
+                          "properties": {
+                            "postScope": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "any"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "specific"
+                                  ]
+                                }
+                              ]
+                            },
+                            "platformPostId": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "postPermalink": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "postId": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "keywords": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "matchMode": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "exact"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "contains"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "word"
+                                  ]
+                                }
+                              ]
+                            },
+                            "excludeKeywords": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        },
+                        "actions": {
+                          "type": "object",
+                          "required": [
+                            "publicReplies",
+                            "dmMessage"
+                          ],
+                          "properties": {
+                            "publicReplies": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "dmMessage": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "stats": {
+                          "type": "object",
+                          "required": [
+                            "triggered",
+                            "succeeded",
+                            "failed",
+                            "lastRunAt",
+                            "lastError"
+                          ],
+                          "properties": {
+                            "triggered": {
+                              "type": "number"
+                            },
+                            "succeeded": {
+                              "type": "number"
+                            },
+                            "failed": {
+                              "type": "number"
+                            },
+                            "lastRunAt": {
+                              "anyOf": [
+                                {
+                                  "format": "date-time",
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "lastError": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        "createdAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "424": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/comment-automations/posts": {
+      "get": {
+        "operationId": "listCommentAutomationPosts",
+        "tags": [
+          "Automations"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "accountId",
+            "required": true
+          },
+          {
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "in": "query",
+            "name": "after",
+            "required": false
+          }
+        ],
+        "security": [
+          {
+            "accessKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "nextCursor",
+                    "posts"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "nextCursor": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "posts": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "caption",
+                          "mediaType",
+                          "permalink",
+                          "previewUrl",
+                          "timestamp"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "caption": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "mediaType": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "permalink": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "previewUrl": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "timestamp": {
+                            "anyOf": [
+                              {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/comment-automations/{id}": {
+      "patch": {
+        "operationId": "updateCommentAutomation",
+        "tags": [
+          "Automations"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "type": "string"
+                  },
+                  "status": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "active"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "paused"
+                        ]
+                      }
+                    ]
+                  },
+                  "postScope": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "any"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "specific"
+                        ]
+                      }
+                    ]
+                  },
+                  "platformPostId": {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "postPermalink": {
+                    "format": "uri",
+                    "type": "string"
+                  },
+                  "keywords": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "minLength": 1,
+                      "maxLength": 60,
+                      "type": "string"
+                    }
+                  },
+                  "matchMode": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "exact"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "contains"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "word"
+                        ]
+                      }
+                    ]
+                  },
+                  "excludeKeywords": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "minLength": 1,
+                      "maxLength": 60,
+                      "type": "string"
+                    }
+                  },
+                  "publicReplies": {
+                    "maxItems": 5,
+                    "type": "array",
+                    "items": {
+                      "minLength": 1,
+                      "maxLength": 500,
+                      "type": "string"
+                    }
+                  },
+                  "dmMessage": {
+                    "minLength": 1,
+                    "maxLength": 1000,
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "accessKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "automation"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "automation": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "accountId",
+                        "platform",
+                        "name",
+                        "status",
+                        "trigger",
+                        "actions",
+                        "stats",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "accountId": {
+                          "type": "string"
+                        },
+                        "platform": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "active"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "paused"
+                              ]
+                            }
+                          ]
+                        },
+                        "trigger": {
+                          "type": "object",
+                          "required": [
+                            "postScope",
+                            "platformPostId",
+                            "postPermalink",
+                            "postId",
+                            "keywords",
+                            "matchMode",
+                            "excludeKeywords"
+                          ],
+                          "properties": {
+                            "postScope": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "any"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "specific"
+                                  ]
+                                }
+                              ]
+                            },
+                            "platformPostId": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "postPermalink": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "postId": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "keywords": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "matchMode": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "exact"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "contains"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "word"
+                                  ]
+                                }
+                              ]
+                            },
+                            "excludeKeywords": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        },
+                        "actions": {
+                          "type": "object",
+                          "required": [
+                            "publicReplies",
+                            "dmMessage"
+                          ],
+                          "properties": {
+                            "publicReplies": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "dmMessage": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "stats": {
+                          "type": "object",
+                          "required": [
+                            "triggered",
+                            "succeeded",
+                            "failed",
+                            "lastRunAt",
+                            "lastError"
+                          ],
+                          "properties": {
+                            "triggered": {
+                              "type": "number"
+                            },
+                            "succeeded": {
+                              "type": "number"
+                            },
+                            "failed": {
+                              "type": "number"
+                            },
+                            "lastRunAt": {
+                              "anyOf": [
+                                {
+                                  "format": "date-time",
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "lastError": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        "createdAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteCommentAutomation",
+        "tags": [
+          "Automations"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "accessKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/comment-automations/{id}/logs": {
+      "get": {
+        "operationId": "listCommentAutomationLogs",
+        "tags": [
+          "Automations"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "running"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "succeeded"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "succeeded_with_warnings"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "failed"
+                  ]
+                }
+              ]
+            },
+            "in": "query",
+            "name": "status",
+            "required": false
+          },
+          {
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "integer"
+            },
+            "in": "query",
+            "name": "limit",
+            "required": false
+          },
+          {
+            "schema": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "in": "query",
+            "name": "skip",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "accessKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "logs",
+                    "pagination"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "logs": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "commentId",
+                          "commenterId",
+                          "commenterName",
+                          "commentText",
+                          "platformPostId",
+                          "status",
+                          "privateReplySent",
+                          "publicReplyStatus",
+                          "error",
+                          "createdAt"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "commentId": {
+                            "type": "string"
+                          },
+                          "commenterId": {
+                            "type": "string"
+                          },
+                          "commenterName": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "commentText": {
+                            "type": "string"
+                          },
+                          "platformPostId": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "running"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "succeeded"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "succeeded_with_warnings"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "failed"
+                                ]
+                              }
+                            ]
+                          },
+                          "privateReplySent": {
+                            "type": "boolean"
+                          },
+                          "publicReplyStatus": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "sent"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "failed"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "skipped"
+                                ]
+                              }
+                            ]
+                          },
+                          "error": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "createdAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "pagination": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "limit",
+                        "skip",
+                        "hasMore"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "skip": {
+                          "type": "integer"
+                        },
+                        "hasMore": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/usage/": {
       "get": {
         "operationId": "getUsage",
@@ -11491,6 +13997,154 @@
                         }
                       }
                     },
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/linkedin/organization-lookup": {
+      "get": {
+        "operationId": "lookupLinkedInOrganization",
+        "summary": "Find a LinkedIn organization ID and URN by company URL or slug",
+        "tags": [
+          "LinkedIn"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "in": "query",
+            "name": "company",
+            "required": true,
+            "description": "LinkedIn company URL or vanity name, for example https://www.linkedin.com/company/linkedin or linkedin."
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "accountId",
+            "required": false,
+            "description": "Integration ID of the LinkedIn account used to authorize the lookup. If omitted, uses the first connected LinkedIn account."
+          }
+        ],
+        "security": [
+          {
+            "accessKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "organization"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "organization": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "name",
+                        "vanityName",
+                        "urn",
+                        "url"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "vanityName": {
+                          "type": "string"
+                        },
+                        "urn": {
+                          "type": "string"
+                        },
+                        "url": {
+                          "format": "uri",
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
                     "error": {
                       "type": "string"
                     }

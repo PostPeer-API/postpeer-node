@@ -66,7 +66,9 @@ describe('PostPeer', () => {
     });
 
     expect(postPeer.posts.create).toBeTypeOf('function');
+    expect(postPeer.posts.edit).toBeTypeOf('function');
     expect(postPeer.posts.retry).toBeTypeOf('function');
+    expect(postPeer.posts.syncExternal).toBeTypeOf('function');
     expect(postPeer.posts.scheduled.edit).toBeTypeOf('function');
     expect(postPeer.posts.scheduled.reschedule).toBeTypeOf('function');
     expect(postPeer.analytics.instagram.getFollowerStats).toBeTypeOf('function');
@@ -76,6 +78,21 @@ describe('PostPeer', () => {
     expect(postPeer.connect.facebook.submitSelection).toBeTypeOf('function');
     expect(postPeer.connect.integrations.get).toBeTypeOf('function');
     expect(postPeer.connect.integrations.list).toBeTypeOf('function');
+    expect(postPeer.connect.integrations.move).toBeTypeOf('function');
+    expect(postPeer.comments.list).toBeTypeOf('function');
+    expect(postPeer.comments.create).toBeTypeOf('function');
+    expect(postPeer.comments.delete).toBeTypeOf('function');
+    expect(postPeer.comments.hide).toBeTypeOf('function');
+    expect(postPeer.messages.listConversations).toBeTypeOf('function');
+    expect(postPeer.messages.send).toBeTypeOf('function');
+    expect(postPeer.messages.getConversation).toBeTypeOf('function');
+    expect(postPeer.commentAutomations.list).toBeTypeOf('function');
+    expect(postPeer.commentAutomations.create).toBeTypeOf('function');
+    expect(postPeer.commentAutomations.update).toBeTypeOf('function');
+    expect(postPeer.commentAutomations.delete).toBeTypeOf('function');
+    expect(postPeer.commentAutomations.posts.list).toBeTypeOf('function');
+    expect(postPeer.commentAutomations.logs.list).toBeTypeOf('function');
+    expect(postPeer.linkedin.lookupOrganization).toBeTypeOf('function');
     expect(postPeer.profiles.create).toBeTypeOf('function');
     expect(postPeer.notifications.test).toBeTypeOf('function');
     expect(postPeer.ai.generateImage).toBeTypeOf('function');

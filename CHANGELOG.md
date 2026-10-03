@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.0
+
+- Grouped integration moves, comments, messages, comment automations, post editing and syncing, and LinkedIn lookup into resource-based SDK namespaces.
+- Added creating and editing draft posts, editing scheduled posts through the unified posts API, and Facebook Page Stories.
+- Added syncing posts published outside PostPeer and filtering posts by their source.
+- Added creating, listing, updating, deleting, and inspecting comment automations.
+- Added LinkedIn organization lookup and connected-integration sorting and sync-capability fields.
+
 ## 0.8.6
 
 - Added retrying failed platform targets for a post.

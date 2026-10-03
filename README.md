@@ -62,7 +62,10 @@ client.health.verifyAccessKey();
 client.posts.create({ body });
 client.posts.list({ query });
 client.posts.get({ path: { postId } });
+client.posts.edit({ path: { postId }, body });
 client.posts.delete({ path: { postId } });
+client.posts.retry({ path: { postId }, body });
+client.posts.syncExternal({ body });
 client.posts.scheduled.list();
 client.posts.scheduled.edit({ path: { postId }, body });
 client.posts.scheduled.cancel({ path: { postId } });
@@ -73,7 +76,26 @@ client.connect.facebook.getSelection({ path: { token } });
 client.connect.facebook.submitSelection({ path: { token }, body });
 client.connect.integrations.list();
 client.connect.integrations.get({ path: { id } });
+client.connect.integrations.move({ path: { id }, body });
 client.connect.integrations.disconnect({ path: { id } });
+
+client.comments.list({ query });
+client.comments.create({ body });
+client.comments.hide({ path: { commentId }, body });
+client.comments.delete({ path: { commentId }, query });
+
+client.messages.listConversations({ query });
+client.messages.getConversation({ path: { conversationId }, query });
+client.messages.send({ body });
+
+client.commentAutomations.list();
+client.commentAutomations.create({ body });
+client.commentAutomations.update({ path: { id }, body });
+client.commentAutomations.delete({ path: { id } });
+client.commentAutomations.posts.list({ query });
+client.commentAutomations.logs.list({ path: { id }, query });
+
+client.linkedin.lookupOrganization({ query });
 
 client.profiles.list();
 client.apps.list();
@@ -145,8 +167,8 @@ Generated files under `src/generated` must not be edited by hand.
 PostPeer uses conservative pre-1.0 versioning:
 
 - `0.8.0` is the first Hey API release.
-- Compatible fixes and additions remain in `0.8.x`.
-- A breaking SDK change moves to `0.9.0`.
+- Compatible fixes and additions remain within the current minor release.
+- Breaking SDK changes move to the next minor release until `1.0.0`.
 - `1.0.0` will be published only when the SDK contract is considered mature.
 
 OpenAPI changes may accumulate before a package release.
