@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.1
+
+- Added headless account-selection flows for Instagram and Google Business Profile.
+- Added Google Business Profile reviews, review replies, performance metrics, and search-keyword analytics.
+- Added follower counts, Instagram audio search, YouTube playlist and video management, and media deletion.
+- Added media alt text, account-connection webhook events, and expanded Facebook, Instagram, and YouTube publishing options.
+
 ## 0.9.0
 
 - Grouped integration moves, comments, messages, comment automations, post editing and syncing, and LinkedIn lookup into resource-based SDK namespaces.

@@ -124,6 +124,13 @@
                       },
                       "url": {
                         "format": "uri",
+                        "description": "Publicly accessible URL for the media file. PostPeer or the platform provider must be able to fetch it without authentication.",
+                        "type": "string"
+                      },
+                      "altText": {
+                        "minLength": 1,
+                        "maxLength": 1000,
+                        "description": "Accessibility description for an image. Supported platforms forward it when publishing images; unsupported platforms and non-image media ignore it.",
                         "type": "string"
                       },
                       "thumbnail": {
@@ -193,7 +200,7 @@
               "private",
               "unlisted"
             ],
-            "description": "Who can see the video. Defaults to \"public\". Scheduled posts upload as private and flip to this value at publish time."
+            "description": "Who can see the video. Defaults to \"public\". Scheduled posts remain queued in PostPeer and upload at the scheduled time using this visibility."
           },
           "madeForKids": {
             "description": "COPPA compliance flag. Setting to true permanently disables comments, notification bell, personalized ads, end screens, and cards on the video. Defaults to false.",
@@ -207,9 +214,14 @@
             "description": "YouTube category ID. Defaults to \"22\" (People & Blogs). Common values: \"1\" Film & Animation, \"10\" Music, \"20\" Gaming, \"22\" People & Blogs, \"27\" Education, \"28\" Science & Technology.",
             "type": "string"
           },
+          "playlistId": {
+            "minLength": 1,
+            "description": "Playlist to add the uploaded video to. Retrieve available IDs from the YouTube playlists endpoint.",
+            "type": "string"
+          },
           "firstComment": {
             "maxLength": 10000,
-            "description": "Auto-posted comment after the video goes live. Max 10,000 characters. For publishNow posts: posted immediately after upload. For scheduled posts: posted when the video becomes public.",
+            "description": "Auto-posted comment after upload. Max 10,000 characters. For publishNow posts: posted immediately after upload. For scheduled posts: posted after the upload at the scheduled time.",
             "type": "string"
           }
         }
@@ -423,16 +435,21 @@
         "type": "object",
         "properties": {
           "contentType": {
-            "description": "Set to \"story\" to publish a Facebook Page Story with exactly one image or video. Omit for a feed post. Stories expire after 24 hours; captions, links, and custom thumbnails are ignored. published: false is not supported for Stories.",
             "type": "string",
             "enum": [
+              "reel",
               "story"
-            ]
+            ],
+            "description": "Set to \"reel\" to publish exactly one video as a Facebook Page Reel, or \"story\" to publish exactly one image or video as a Story. Omit for a feed post. Stories expire after 24 hours; captions, links, and custom thumbnails are ignored. published: false is not supported for Stories."
           },
           "link": {
             "format": "uri",
             "description": "When provided on a text-only post, Facebook renders a link preview card from this URL's Open Graph tags. Ignored when mediaItems are attached.",
             "type": "string"
+          },
+          "isAiGenerated": {
+            "description": "Self-discloses that the uploaded video is AI-generated. Supported for Facebook Page feed videos, Reels, and video Stories; it is not applied to text, photo, or carousel posts.",
+            "type": "boolean"
           },
           "published": {
             "description": "When false, the post is created on the Page in unpublished/draft state — useful for staging or scheduling via Facebook's own composer. Defaults to true.",
@@ -450,12 +467,45 @@
         "description": "Pass this object in platformSpecificData when posting to Instagram. Use contentType to publish Stories; the remaining fields customize feed posts and Reels.",
         "type": "object",
         "properties": {
+          "locationId": {
+            "pattern": "^\\d+$",
+            "description": "Numeric Facebook Page ID with location data. Feed posts, Reels and whole carousels only; not Stories.",
+            "type": "string"
+          },
+          "audioConfiguration": {
+            "additionalProperties": false,
+            "description": "Catalog audio for single-video Reels, requires Facebook Login. Volumes default to 100. Audio must remain available at publish time.",
+            "type": "object",
+            "required": [
+              "audioId"
+            ],
+            "properties": {
+              "audioId": {
+                "pattern": "^\\d+$",
+                "type": "string"
+              },
+              "audioVolume": {
+                "minimum": 1,
+                "maximum": 100,
+                "type": "integer"
+              },
+              "videoVolume": {
+                "minimum": 1,
+                "maximum": 100,
+                "type": "integer"
+              }
+            }
+          },
           "contentType": {
             "description": "Set to \"story\" to publish an Instagram Story. Omit for the existing behavior: images publish to Feed and videos publish as Reels.",
             "type": "string",
             "enum": [
               "story"
             ]
+          },
+          "isAiGenerated": {
+            "description": "Self-discloses that the post contains AI-generated images or video so Instagram can show its AI info label. Applies to feed posts, Reels, Stories, and carousel parents; it does not describe AI-written captions.",
+            "type": "boolean"
           },
           "shareToFeed": {
             "description": "Reels-only. When true (default), the Reel also appears in the account's main feed grid. Set false to publish to Reels only.",
@@ -492,7 +542,7 @@
           "audioName": {
             "minLength": 1,
             "maxLength": 100,
-            "description": "Reels-only. Sets the name shown for the Reel audio. Instagram does not allow selecting a track from its music library via the API, so the audio must already be in the video file; this only labels it.",
+            "description": "Reels-only. Sets the name shown for the Reel audio. This only labels audio already in the video file. Use audioConfiguration to attach catalog audio through Facebook Login.",
             "type": "string"
           },
           "collaborators": {
@@ -635,6 +685,13 @@
                 },
                 "url": {
                   "format": "uri",
+                  "description": "Publicly accessible URL for the media file. PostPeer or the platform provider must be able to fetch it without authentication.",
+                  "type": "string"
+                },
+                "altText": {
+                  "minLength": 1,
+                  "maxLength": 1000,
+                  "description": "Accessibility description for an image. Supported platforms forward it when publishing images; unsupported platforms and non-image media ignore it.",
                   "type": "string"
                 },
                 "thumbnail": {
@@ -1088,6 +1145,413 @@
                   "properties": {
                     "ok": {
                       "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/connect/instagram/selection/{token}": {
+      "get": {
+        "operationId": "getInstagramSelection",
+        "tags": [
+          "Connect"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "minLength": 20,
+              "maxLength": 100,
+              "type": "string"
+            },
+            "in": "path",
+            "name": "token",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "platform",
+                    "expiresInSeconds",
+                    "accounts"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "platform": {
+                      "type": "string",
+                      "enum": [
+                        "instagram"
+                      ]
+                    },
+                    "expiresInSeconds": {
+                      "type": "number"
+                    },
+                    "accounts": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "type",
+                          "platformUserId",
+                          "username",
+                          "displayName"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "page"
+                            ]
+                          },
+                          "platformUserId": {
+                            "type": "string"
+                          },
+                          "username": {
+                            "type": "string"
+                          },
+                          "displayName": {
+                            "type": "string"
+                          },
+                          "imageUrl": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "submitInstagramSelection",
+        "tags": [
+          "Connect"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "type": "object",
+                "required": [
+                  "selectedAccountIds"
+                ],
+                "properties": {
+                  "selectedAccountIds": {
+                    "minItems": 1,
+                    "maxItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "minLength": 20,
+              "maxLength": 100,
+              "type": "string"
+            },
+            "in": "path",
+            "name": "token",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "platform",
+                    "message",
+                    "integrations"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "platform": {
+                      "type": "string",
+                      "enum": [
+                        "instagram"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "redirectUri": {
+                      "type": "string"
+                    },
+                    "integrations": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "platform",
+                          "platformUserId",
+                          "username",
+                          "displayName",
+                          "profileUrl",
+                          "imageUrl",
+                          "profileId",
+                          "appId",
+                          "app",
+                          "byok",
+                          "authStatus",
+                          "authFailureReason",
+                          "insightsReadable",
+                          "createdAt"
+                        ],
+                        "properties": {
+                          "id": {
+                            "description": "Use this as accountId when creating posts",
+                            "type": "string"
+                          },
+                          "platform": {
+                            "type": "string",
+                            "enum": [
+                              "twitter",
+                              "instagram",
+                              "youtube",
+                              "tiktok",
+                              "pinterest",
+                              "linkedin",
+                              "bluesky",
+                              "facebook",
+                              "threads",
+                              "googlebusiness"
+                            ]
+                          },
+                          "platformUserId": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "The user ID on the platform, or null if not yet retrieved"
+                          },
+                          "username": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "The public username or handle, including @ for handle-based platforms"
+                          },
+                          "displayName": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "Human-readable display name of the connected account"
+                          },
+                          "profileUrl": {
+                            "type": "string",
+                            "format": "uri",
+                            "nullable": true,
+                            "description": "Public profile/page URL for the connected account, when it can be derived"
+                          },
+                          "imageUrl": {
+                            "type": "string",
+                            "format": "uri",
+                            "nullable": true,
+                            "description": "Profile image URL for the connected account, or null if unavailable"
+                          },
+                          "platformMetadata": {
+                            "type": "object",
+                            "additionalProperties": true,
+                            "description": "Provider-specific public metadata for this connected account."
+                          },
+                          "profileId": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "Profile this integration belongs to, or null if it was connected without a profile"
+                          },
+                          "profileName": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "Name of the profile (social group) this integration belongs to, or null when it has no profile. Only populated on the list endpoint so clients can label the group without fetching the full profiles list."
+                          },
+                          "appId": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "The OAuth app (customer's own OAuth app) this integration was connected under, or null if postpeer's system app was used."
+                          },
+                          "app": {
+                            "type": "object",
+                            "nullable": true,
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "imageUrl": {
+                                "type": "string",
+                                "nullable": true
+                              }
+                            },
+                            "description": "The OAuth app metadata for BYOK integrations, or null when postpeer system app was used."
+                          },
+                          "byok": {
+                            "description": "True when this integration was connected under the customer's own OAuth app (Bring Your Own Keys), i.e. appId is set. False when postpeer's system app is used.",
+                            "type": "boolean"
+                          },
+                          "authStatus": {
+                            "description": "Whether this integration can authenticate or needs OAuth reconnection",
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "active"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "reconnect_required"
+                                ]
+                              }
+                            ]
+                          },
+                          "authFailureReason": {
+                            "description": "Stable reason reconnection is required, or null while active",
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "token_expired"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "access_revoked"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "security_invalidation"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "refresh_rejected"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "insightsReadable": {
+                            "type": "boolean",
+                            "nullable": true,
+                            "description": "Whether this account can read analytics/insights. null = not determined yet, true = readable, false = the account did not grant the insights permission (auth can still be active). Reconnect and approve the analytics permission to fix a false."
+                          },
+                          "createdAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string"
                     }
                   }
                 }
@@ -1897,6 +2361,405 @@
         }
       }
     },
+    "/v1/connect/googlebusiness/selection/{token}": {
+      "get": {
+        "operationId": "getGoogleBusinessSelection",
+        "summary": "Get pending Google Business location choices",
+        "tags": [
+          "Connect"
+        ],
+        "description": "Returns the Google Business Profile locations available after OAuth. The selection token is short-lived and one-time.",
+        "parameters": [
+          {
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "in": "path",
+            "name": "token",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "platform",
+                    "expiresInSeconds",
+                    "accounts"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "platform": {
+                      "type": "string",
+                      "enum": [
+                        "googlebusiness"
+                      ]
+                    },
+                    "expiresInSeconds": {
+                      "type": "number"
+                    },
+                    "accounts": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "type",
+                          "platformUserId",
+                          "displayName",
+                          "username",
+                          "imageUrl",
+                          "secondaryLabel"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "location"
+                            ]
+                          },
+                          "platformUserId": {
+                            "type": "string"
+                          },
+                          "displayName": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "username": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "imageUrl": {
+                            "type": "string",
+                            "format": "uri",
+                            "nullable": true
+                          },
+                          "secondaryLabel": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "submitGoogleBusinessSelection",
+        "summary": "Save selected Google Business locations",
+        "tags": [
+          "Connect"
+        ],
+        "description": "Saves only the selected Google Business Profile locations as integrations, then invalidates the one-time selection token.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "type": "object",
+                "required": [
+                  "selectedAccountIds"
+                ],
+                "properties": {
+                  "selectedAccountIds": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "in": "path",
+            "name": "token",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "platform",
+                    "message",
+                    "integrations"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "platform": {
+                      "type": "string",
+                      "enum": [
+                        "googlebusiness"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "redirectUri": {
+                      "type": "string"
+                    },
+                    "integrations": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "platform",
+                          "platformUserId",
+                          "username",
+                          "displayName",
+                          "profileUrl",
+                          "imageUrl",
+                          "profileId",
+                          "appId",
+                          "app",
+                          "byok",
+                          "authStatus",
+                          "authFailureReason",
+                          "insightsReadable",
+                          "createdAt"
+                        ],
+                        "properties": {
+                          "id": {
+                            "description": "Use this as accountId when creating posts",
+                            "type": "string"
+                          },
+                          "platform": {
+                            "type": "string",
+                            "enum": [
+                              "twitter",
+                              "instagram",
+                              "youtube",
+                              "tiktok",
+                              "pinterest",
+                              "linkedin",
+                              "bluesky",
+                              "facebook",
+                              "threads",
+                              "googlebusiness"
+                            ]
+                          },
+                          "platformUserId": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "The user ID on the platform, or null if not yet retrieved"
+                          },
+                          "username": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "The public username or handle, including @ for handle-based platforms"
+                          },
+                          "displayName": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "Human-readable display name of the connected account"
+                          },
+                          "profileUrl": {
+                            "type": "string",
+                            "format": "uri",
+                            "nullable": true,
+                            "description": "Public profile/page URL for the connected account, when it can be derived"
+                          },
+                          "imageUrl": {
+                            "type": "string",
+                            "format": "uri",
+                            "nullable": true,
+                            "description": "Profile image URL for the connected account, or null if unavailable"
+                          },
+                          "platformMetadata": {
+                            "type": "object",
+                            "additionalProperties": true,
+                            "description": "Provider-specific public metadata for this connected account."
+                          },
+                          "profileId": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "Profile this integration belongs to, or null if it was connected without a profile"
+                          },
+                          "profileName": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "Name of the profile (social group) this integration belongs to, or null when it has no profile. Only populated on the list endpoint so clients can label the group without fetching the full profiles list."
+                          },
+                          "appId": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "The OAuth app (customer's own OAuth app) this integration was connected under, or null if postpeer's system app was used."
+                          },
+                          "app": {
+                            "type": "object",
+                            "nullable": true,
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "imageUrl": {
+                                "type": "string",
+                                "nullable": true
+                              }
+                            },
+                            "description": "The OAuth app metadata for BYOK integrations, or null when postpeer system app was used."
+                          },
+                          "byok": {
+                            "description": "True when this integration was connected under the customer's own OAuth app (Bring Your Own Keys), i.e. appId is set. False when postpeer's system app is used.",
+                            "type": "boolean"
+                          },
+                          "authStatus": {
+                            "description": "Whether this integration can authenticate or needs OAuth reconnection",
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "active"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "reconnect_required"
+                                ]
+                              }
+                            ]
+                          },
+                          "authFailureReason": {
+                            "description": "Stable reason reconnection is required, or null while active",
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "token_expired"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "access_revoked"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "security_invalidation"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "refresh_rejected"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "insightsReadable": {
+                            "type": "boolean",
+                            "nullable": true,
+                            "description": "Whether this account can read analytics/insights. null = not determined yet, true = readable, false = the account did not grant the insights permission (auth can still be active). Reconnect and approve the analytics permission to fix a false."
+                          },
+                          "createdAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/connect/{platform}": {
       "get": {
         "operationId": "getOAuthUrl",
@@ -1904,8 +2767,40 @@
         "tags": [
           "Connect"
         ],
-        "description": "Initiates an OAuth connection flow. By default, PostPeer hosts any required account selection UI and then returns the user to redirectUri. For LinkedIn or Facebook custom account-selection UI, pass headless=true; if selection is required, the callback redirects to redirectUri with status=selection_required, platform, and selectionToken.",
+        "description": "Initiates an OAuth connection flow. By default, PostPeer hosts any required account selection UI and then returns the user to redirectUri. For LinkedIn, Facebook, or Google Business custom account-selection UI, pass headless=true; if selection is required, the callback redirects to redirectUri with status=selection_required, platform, and selectionToken.",
         "parameters": [
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "instagram_login"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "facebook_login"
+                  ]
+                }
+              ]
+            },
+            "in": "query",
+            "name": "loginMethod",
+            "required": false,
+            "description": "Instagram only. Facebook Login requires a linked Page; BYOK appId must reference a Facebook app."
+          },
+          {
+            "schema": {
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "type": "string"
+            },
+            "in": "query",
+            "name": "reconnectAccountId",
+            "required": false,
+            "description": "Instagram integration to reconnect. Account identity must match; existing posts are retained."
+          },
           {
             "schema": {
               "format": "uri",
@@ -2054,6 +2949,38 @@
           }
         },
         "parameters": [
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "instagram_login"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "facebook_login"
+                  ]
+                }
+              ]
+            },
+            "in": "query",
+            "name": "loginMethod",
+            "required": false,
+            "description": "Instagram only. Facebook Login requires a linked Page; BYOK appId must reference a Facebook app."
+          },
+          {
+            "schema": {
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "type": "string"
+            },
+            "in": "query",
+            "name": "reconnectAccountId",
+            "required": false,
+            "description": "Instagram integration to reconnect. Account identity must match; existing posts are retained."
+          },
           {
             "schema": {
               "format": "uri",
@@ -4652,7 +5579,9 @@
                         "post.scheduled",
                         "post.published",
                         "post.partial",
-                        "post.failed"
+                        "post.failed",
+                        "account.reauthorization_required",
+                        "account.disconnected"
                       ]
                     }
                   },
@@ -4760,7 +5689,9 @@
                               "post.scheduled",
                               "post.published",
                               "post.partial",
-                              "post.failed"
+                              "post.failed",
+                              "account.reauthorization_required",
+                              "account.disconnected"
                             ]
                           }
                         },
@@ -4920,7 +5851,9 @@
                                 "post.scheduled",
                                 "post.published",
                                 "post.partial",
-                                "post.failed"
+                                "post.failed",
+                                "account.reauthorization_required",
+                                "account.disconnected"
                               ]
                             }
                           },
@@ -5070,7 +6003,9 @@
                               "post.scheduled",
                               "post.published",
                               "post.partial",
-                              "post.failed"
+                              "post.failed",
+                              "account.reauthorization_required",
+                              "account.disconnected"
                             ]
                           }
                         },
@@ -5214,7 +6149,9 @@
                         "post.scheduled",
                         "post.published",
                         "post.partial",
-                        "post.failed"
+                        "post.failed",
+                        "account.reauthorization_required",
+                        "account.disconnected"
                       ]
                     }
                   },
@@ -5331,7 +6268,9 @@
                               "post.scheduled",
                               "post.published",
                               "post.partial",
-                              "post.failed"
+                              "post.failed",
+                              "account.reauthorization_required",
+                              "account.disconnected"
                             ]
                           }
                         },
@@ -5651,6 +6590,13 @@
                         },
                         "url": {
                           "format": "uri",
+                          "description": "Publicly accessible URL for the media file. PostPeer or the platform provider must be able to fetch it without authentication.",
+                          "type": "string"
+                        },
+                        "altText": {
+                          "minLength": 1,
+                          "maxLength": 1000,
+                          "description": "Accessibility description for an image. Supported platforms forward it when publishing images; unsupported platforms and non-image media ignore it.",
                           "type": "string"
                         },
                         "thumbnail": {
@@ -6414,6 +7360,10 @@
                                 "url": {
                                   "type": "string"
                                 },
+                                "altText": {
+                                  "description": "Accessibility description supplied for this image.",
+                                  "type": "string"
+                                },
                                 "filename": {
                                   "type": "string"
                                 },
@@ -6878,6 +7828,10 @@
                               "url": {
                                 "type": "string"
                               },
+                              "altText": {
+                                "description": "Accessibility description supplied for this image.",
+                                "type": "string"
+                              },
                               "filename": {
                                 "type": "string"
                               },
@@ -7294,7 +8248,7 @@
           "Posts",
           "Analytics"
         ],
-        "description": "Fetches at most the 50 most recent posts from one connected account and stores posts published outside PostPeer. Existing PostPeer posts are updated instead of duplicated. Provide url or postId to verify one post. Requests are debounced per account for 15 seconds. Supported accounts: Twitter, YouTube, Pinterest, LinkedIn organization pages, TikTok, Facebook, Instagram, Threads, and Google Business.",
+        "description": "Fetches at most the 50 most recent posts live from one connected account and stores post metadata published outside PostPeer. Analytics are returned live but never persisted. Existing PostPeer posts are updated instead of duplicated. YouTube results include visibility and can be filtered by public, private, or unlisted visibility. Provide url or postId to verify one post. Supported accounts: Twitter, YouTube, Pinterest, LinkedIn organization pages, TikTok, Facebook, Instagram, Threads, and Google Business.",
         "requestBody": {
           "required": true,
           "content": {
@@ -7320,6 +8274,29 @@
                     "minLength": 1,
                     "description": "Native platform post ID to locate.",
                     "type": "string"
+                  },
+                  "visibility": {
+                    "description": "Return only YouTube videos with this visibility. Visibility filtering is currently supported for YouTube accounts.",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "public"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "private"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "unlisted"
+                        ]
+                      }
+                    ]
                   }
                 }
               }
@@ -7360,7 +8337,7 @@
                       "properties": {
                         "postsFound": {
                           "minimum": 0,
-                          "description": "Number of recent posts returned by the platform, capped at 50.",
+                          "description": "Number of recent posts matching the request, capped at 50.",
                           "type": "integer"
                         },
                         "postsSynced": {
@@ -7369,7 +8346,7 @@
                           "type": "integer"
                         },
                         "skipped": {
-                          "description": "True when a recent or currently-running account sync prevented another live platform fetch.",
+                          "description": "Always false; retained for response compatibility.",
                           "type": "boolean"
                         }
                       }
@@ -7393,6 +8370,7 @@
                             "publishedAt",
                             "mediaType",
                             "thumbnailUrl",
+                            "platformSpecificData",
                             "analytics"
                           ],
                           "properties": {
@@ -7468,7 +8446,24 @@
                               "type": "string",
                               "nullable": true
                             },
+                            "platformSpecificData": {
+                              "type": "object",
+                              "additionalProperties": true,
+                              "properties": {
+                                "visibility": {
+                                  "type": "string",
+                                  "enum": [
+                                    "public",
+                                    "private",
+                                    "unlisted"
+                                  ],
+                                  "description": "YouTube video visibility, matching the regular post platformSpecificData structure."
+                                }
+                              },
+                              "description": "Platform-specific post data, matching the structure used by regular posts."
+                            },
                             "analytics": {
+                              "description": "Live metrics returned by this sync request. Metrics are not persisted on the post.",
                               "type": "object",
                               "required": [
                                 "impressions",
@@ -7559,6 +8554,7 @@
                           "publishedAt",
                           "mediaType",
                           "thumbnailUrl",
+                          "platformSpecificData",
                           "analytics"
                         ],
                         "properties": {
@@ -7634,7 +8630,24 @@
                             "type": "string",
                             "nullable": true
                           },
+                          "platformSpecificData": {
+                            "type": "object",
+                            "additionalProperties": true,
+                            "properties": {
+                              "visibility": {
+                                "type": "string",
+                                "enum": [
+                                  "public",
+                                  "private",
+                                  "unlisted"
+                                ],
+                                "description": "YouTube video visibility, matching the regular post platformSpecificData structure."
+                              }
+                            },
+                            "description": "Platform-specific post data, matching the structure used by regular posts."
+                          },
                           "analytics": {
+                            "description": "Live metrics returned by this sync request. Metrics are not persisted on the post.",
                             "type": "object",
                             "required": [
                               "impressions",
@@ -7943,6 +8956,13 @@
                                 },
                                 "url": {
                                   "format": "uri",
+                                  "description": "Publicly accessible URL for the media file. PostPeer or the platform provider must be able to fetch it without authentication.",
+                                  "type": "string"
+                                },
+                                "altText": {
+                                  "minLength": 1,
+                                  "maxLength": 1000,
+                                  "description": "Accessibility description for an image. Supported platforms forward it when publishing images; unsupported platforms and non-image media ignore it.",
                                   "type": "string"
                                 },
                                 "thumbnail": {
@@ -8283,6 +9303,13 @@
                         },
                         "url": {
                           "format": "uri",
+                          "description": "Publicly accessible URL for the media file. PostPeer or the platform provider must be able to fetch it without authentication.",
+                          "type": "string"
+                        },
+                        "altText": {
+                          "minLength": 1,
+                          "maxLength": 1000,
+                          "description": "Accessibility description for an image. Supported platforms forward it when publishing images; unsupported platforms and non-image media ignore it.",
                           "type": "string"
                         },
                         "thumbnail": {
@@ -8778,6 +9805,7 @@
         "tags": [
           "Media"
         ],
+        "description": "Returns a presigned S3 URL to upload a media file. Free projects are limited to 100 MB of total stored media; buying any plan or a one-time credit pack removes the limit. Pass `sizeBytes` for exact limit enforcement and so the file is tracked in your media library and counts toward storage (otherwise the request is only rejected when the project is already at or over the cap). Returns 413 when the storage limit is exceeded.",
         "requestBody": {
           "required": true,
           "content": {
@@ -8797,6 +9825,10 @@
                   "mimeType": {
                     "minLength": 1,
                     "type": "string"
+                  },
+                  "sizeBytes": {
+                    "minimum": 0,
+                    "type": "integer"
                   }
                 }
               }
@@ -8837,6 +9869,110 @@
                           "type": "string"
                         }
                       }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/media/": {
+      "delete": {
+        "operationId": "deleteMedia",
+        "summary": "Delete a media file",
+        "tags": [
+          "Media"
+        ],
+        "description": "Permanently deletes a media file from storage (S3 + CDN origin) and frees the space it used from your project storage. Pass the `url` returned by /media/upload. The URL must belong to your project. Returns the number of bytes freed.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "type": "object",
+                "required": [
+                  "url"
+                ],
+                "properties": {
+                  "url": {
+                    "minLength": 1,
+                    "description": "The media URL to delete (the `publicUrl` returned by /media/upload, or its CDN URL). Must belong to your project.",
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "accessKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "freedBytes"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "freedBytes": {
+                      "type": "number"
                     }
                   }
                 }
@@ -8930,6 +10066,192 @@
                     "fetchedAt": {
                       "format": "date-time",
                       "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/analytics/followers": {
+      "get": {
+        "operationId": "getFollowerCount",
+        "summary": "Get an account follower count",
+        "tags": [
+          "Analytics"
+        ],
+        "description": "Returns a connected account's current follower or subscriber count. Supported platforms: facebook, instagram, linkedin (company pages only), youtube, pinterest, bluesky. `followers` is null when the platform or account type can't report it, or the count is hidden. Each successful call costs 1 credit.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "facebook",
+                "instagram",
+                "linkedin",
+                "youtube",
+                "pinterest",
+                "bluesky"
+              ]
+            },
+            "in": "query",
+            "name": "platform",
+            "required": true,
+            "description": "Platform to read followers for. LinkedIn returns a count for company pages only."
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "accountId",
+            "required": true,
+            "description": "Integration ID of the connected account."
+          }
+        ],
+        "security": [
+          {
+            "accessKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "platform",
+                    "accountId",
+                    "followers"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "platform": {
+                      "type": "string"
+                    },
+                    "accountId": {
+                      "type": "string"
+                    },
+                    "followers": {
+                      "type": "number",
+                      "nullable": true
                     }
                   }
                 }
@@ -9757,7 +11079,7 @@
         "tags": [
           "Analytics"
         ],
-        "description": "With postId, returns analytics for a single post. Without postId, returns a paginated list of published posts with analytics. Accepts both PostPeer post IDs and external platform post IDs (auto-resolved). fromDate defaults to 90 days ago if omitted, max range 366 days. Each call costs 1 credit.",
+        "description": "With postId, returns live analytics for a single post. Without postId, accountId is required: PostPeer paginates that account’s stored post metadata, then fetches metrics live from the platform. source=platform is supported only with postId; sync external posts before listing them. fromDate defaults to 90 days ago if omitted, max range 366 days. Each call costs 1 credit.",
         "parameters": [
           {
             "schema": {
@@ -9783,7 +11105,7 @@
             "in": "query",
             "name": "accountId",
             "required": false,
-            "description": "Integration ID. Required for native platform post ID lookups and source=platform."
+            "description": "Integration ID. Required for list requests and source=platform single-post requests."
           },
           {
             "schema": {
@@ -9796,7 +11118,7 @@
             "in": "query",
             "name": "source",
             "required": false,
-            "description": "Where the result came from. \"postpeer\" = stored in PostPeer, including synced external posts. \"platform\" = fetched live without requiring a stored record."
+            "description": "Selects lookup mode for a single post. \"platform\" requires postId and accountId. List requests always fetch live metrics for stored post metadata and require accountId."
           },
           {
             "schema": {
@@ -9868,7 +11190,7 @@
             "in": "query",
             "name": "page",
             "required": false,
-            "description": "Page number"
+            "description": "Page number for account-scoped stored post metadata. Metrics are fetched live for each returned page."
           }
         ],
         "security": [
@@ -9911,7 +11233,7 @@
                                 "postpeer",
                                 "platform"
                               ],
-                              "description": "Where the result came from. \"postpeer\" = stored in PostPeer, including synced external posts. \"platform\" = fetched live without requiring a stored record."
+                              "description": "Selects lookup mode for a single post. \"platform\" requires postId and accountId. List requests always fetch live metrics for stored post metadata and require accountId."
                             },
                             "origin": {
                               "description": "Where a stored post was originally published. Present when source=postpeer.",
@@ -10171,7 +11493,7 @@
                                   "postpeer",
                                   "platform"
                                 ],
-                                "description": "Where the result came from. \"postpeer\" = stored in PostPeer, including synced external posts. \"platform\" = fetched live without requiring a stored record."
+                                "description": "Selects lookup mode for a single post. \"platform\" requires postId and accountId. List requests always fetch live metrics for stored post metadata and require accountId."
                               },
                               "origin": {
                                 "description": "Where a stored post was originally published. Present when source=postpeer.",
@@ -10436,7 +11758,51 @@
               }
             }
           },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
           "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "504": {
             "description": "Default Response",
             "content": {
               "application/json": {
@@ -10468,7 +11834,7 @@
         "tags": [
           "Comments"
         ],
-        "description": "Fetch comments (and first-level replies) on a post from a connected Facebook Page, Instagram Business account, Threads account, or LinkedIn account. Requires the account to have the relevant permissions approved (pages_read_user_content for Facebook, instagram_business_manage_comments for Instagram, threads_manage_replies for Threads, Community Management social-feed scopes for LinkedIn).",
+        "description": "Fetch comments (and first-level replies) on a post from a connected Facebook Page, Instagram Business account, Threads account, LinkedIn account, YouTube video, or Twitter/X tweet. For YouTube, pass the video ID as postId; for Twitter, pass the tweet ID as postId (replies are found via recent search, which covers the last ~7 days and needs an X plan with search access). Requires the relevant permissions (pages_read_user_content for Facebook; instagram_business_manage_comments for direct Instagram Login or instagram_manage_comments for Facebook Login; threads_manage_replies for Threads; Community Management social-feed scopes for LinkedIn; youtube.force-ssl for YouTube; tweet.read for Twitter). Listing Twitter replies costs 1 credit; other platforms list for free.",
         "parameters": [
           {
             "schema": {
@@ -10477,7 +11843,9 @@
                 "facebook",
                 "instagram",
                 "threads",
-                "linkedin"
+                "linkedin",
+                "youtube",
+                "twitter"
               ]
             },
             "in": "query",
@@ -10701,6 +12069,28 @@
               }
             }
           },
+          "402": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
           "403": {
             "description": "Default Response",
             "content": {
@@ -10797,7 +12187,7 @@
         "tags": [
           "Comments"
         ],
-        "description": "Post a top-level comment on an Instagram, Facebook, or LinkedIn post, or a top-level post on Threads (provide `postId`), or reply to an existing comment on Facebook, Instagram, Threads, or LinkedIn (provide `commentId`).",
+        "description": "Post a top-level comment on an Instagram, Facebook, LinkedIn, or YouTube post/video, or a top-level post on Threads (provide `postId`), or reply to an existing comment on Facebook, Instagram, Threads, LinkedIn, YouTube, or Twitter/X (provide `commentId`). For YouTube, postId is the video ID and commentId is the parent comment ID. On Twitter/X a comment is a reply tweet: postId is the tweet ID and commentId is the reply tweet ID. Costs 1 credit on most platforms; Twitter costs 5 credits (50 if the text contains a link), the same as a tweet. Note: a Twitter reply can also be published via the posting API using platformSpecificData.replyToTweetId.",
         "requestBody": {
           "required": true,
           "content": {
@@ -10817,7 +12207,9 @@
                       "facebook",
                       "instagram",
                       "threads",
-                      "linkedin"
+                      "linkedin",
+                      "youtube",
+                      "twitter"
                     ],
                     "description": "Platform to post the comment on."
                   },
@@ -10916,6 +12308,28 @@
               }
             }
           },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
           "404": {
             "description": "Default Response",
             "content": {
@@ -10970,7 +12384,7 @@
         "tags": [
           "Comments"
         ],
-        "description": "Delete a comment on a Facebook Page post, Instagram Business post, or LinkedIn post. Not supported on Threads (the API does not allow deleting others' replies).",
+        "description": "Delete a comment on a Facebook Page post, Instagram Business post, LinkedIn post, YouTube video, or Twitter/X tweet. On Twitter/X this deletes your own reply tweet and costs 3 credits. On YouTube this removes the comment: your channel's own comments are deleted, and comments written by someone else on a video your channel owns are rejected (taken down permanently), since YouTube forbids deleting another user's comment. Not supported on Threads (the API does not allow deleting others' replies).",
         "parameters": [
           {
             "schema": {
@@ -10979,7 +12393,9 @@
                 "facebook",
                 "instagram",
                 "threads",
-                "linkedin"
+                "linkedin",
+                "youtube",
+                "twitter"
               ]
             },
             "in": "query",
@@ -11051,7 +12467,95 @@
               }
             }
           },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
           "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
             "description": "Default Response",
             "content": {
               "application/json": {
@@ -11103,7 +12607,7 @@
         "tags": [
           "Comments"
         ],
-        "description": "Hide or unhide a comment on an Instagram Business post. Pass `hidden: true` to hide, `hidden: false` to unhide. Instagram only.",
+        "description": "Hide or unhide a comment. On Instagram, hides a comment on a Business post. On Twitter/X, hides a reply to one of your tweets (requires the tweet.moderate.write scope, so accounts connected before it was added must reconnect). Pass `hidden: true` to hide, `hidden: false` to unhide. Not supported on YouTube, which has no reversible hide — use delete to take a comment down (permanent).",
         "requestBody": {
           "required": true,
           "content": {
@@ -11123,7 +12627,9 @@
                       "facebook",
                       "instagram",
                       "threads",
-                      "linkedin"
+                      "linkedin",
+                      "youtube",
+                      "twitter"
                     ]
                   },
                   "accountId": {
@@ -11196,7 +12702,846 @@
               }
             }
           },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
           "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/reviews/": {
+      "get": {
+        "operationId": "listReviews",
+        "summary": "List reviews on a Google Business Profile",
+        "tags": [
+          "Reviews"
+        ],
+        "description": "Fetch reviews (newest first) for a connected Google Business Profile location, including the star rating, reviewer name, review text, and the current owner reply if one exists. Pass the integration ID as accountId. Requires the business.manage scope, which PostPeer requests at connect. Google returns up to 50 reviews per page; use nextCursor to page. Listing reviews is free.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "googlebusiness"
+              ]
+            },
+            "in": "query",
+            "name": "platform",
+            "required": true,
+            "description": "Platform the review lives on. Only `googlebusiness` today."
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "accountId",
+            "required": true,
+            "description": "Integration ID of the connected Google Business Profile location."
+          },
+          {
+            "schema": {
+              "minimum": 1,
+              "maximum": 50,
+              "default": 25,
+              "type": "integer"
+            },
+            "in": "query",
+            "name": "limit",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "description": "Pagination cursor from a prior response."
+          }
+        ],
+        "security": [
+          {
+            "accessKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "reviews",
+                    "averageRating",
+                    "totalReviewCount",
+                    "nextCursor"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "reviews": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "rating",
+                          "text",
+                          "reviewer",
+                          "createdAt",
+                          "updatedAt",
+                          "reply"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "rating": {
+                            "type": "number",
+                            "nullable": true,
+                            "description": "Star rating 1-5, or null if unspecified."
+                          },
+                          "text": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "reviewer": {
+                            "type": "object",
+                            "required": [
+                              "name",
+                              "photoUrl"
+                            ],
+                            "properties": {
+                              "name": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "photoUrl": {
+                                "type": "string",
+                                "nullable": true
+                              }
+                            }
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "reply": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "required": [
+                                  "text",
+                                  "updatedAt"
+                                ],
+                                "properties": {
+                                  "text": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "updatedAt": {
+                                    "type": "string",
+                                    "nullable": true
+                                  }
+                                }
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    "averageRating": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "totalReviewCount": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "nextCursor": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/reviews/reply": {
+      "post": {
+        "operationId": "replyToReview",
+        "summary": "Reply to a review",
+        "tags": [
+          "Reviews"
+        ],
+        "description": "Post the business owner reply to a Google Business Profile review. A review has a single owner reply, so sending again overwrites the previous one. Pass the integration ID as accountId and the review id from listReviews. Costs 1 credit.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "type": "object",
+                "required": [
+                  "platform",
+                  "accountId",
+                  "reviewId",
+                  "text"
+                ],
+                "properties": {
+                  "platform": {
+                    "type": "string",
+                    "enum": [
+                      "googlebusiness"
+                    ],
+                    "description": "Platform the review lives on. Only `googlebusiness` today."
+                  },
+                  "accountId": {
+                    "description": "Integration ID of the Google Business Profile location.",
+                    "type": "string"
+                  },
+                  "reviewId": {
+                    "description": "The review to reply to.",
+                    "type": "string"
+                  },
+                  "text": {
+                    "minLength": 1,
+                    "description": "The owner reply text. Replaces any existing reply.",
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "accessKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "reply"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "reply": {
+                      "type": "object",
+                      "required": [
+                        "text",
+                        "updatedAt"
+                      ],
+                      "properties": {
+                        "text": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/reviews/{reviewId}/reply": {
+      "delete": {
+        "operationId": "deleteReviewReply",
+        "summary": "Delete a review reply",
+        "tags": [
+          "Reviews"
+        ],
+        "description": "Delete the business owner reply from a Google Business Profile review. Pass the integration ID as accountId. Deleting a reply is free.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "googlebusiness"
+              ]
+            },
+            "in": "query",
+            "name": "platform",
+            "required": true,
+            "description": "Platform the review lives on. Only `googlebusiness` today."
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "accountId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "reviewId",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "accessKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
             "description": "Default Response",
             "content": {
               "application/json": {
@@ -11250,13 +13595,14 @@
         "tags": [
           "Messages"
         ],
-        "description": "List DM conversations for a connected Instagram Business account. Requires instagram_business_manage_messages.",
+        "description": "List DM conversations for a connected account. Instagram requires instagram_business_manage_messages (Instagram Login) or instagram_manage_messages (Facebook Login). Twitter/X requires the dm.read scope; conversations are derived from recent DM events.",
         "parameters": [
           {
             "schema": {
               "type": "string",
               "enum": [
-                "instagram"
+                "instagram",
+                "twitter"
               ]
             },
             "in": "query",
@@ -11456,6 +13802,50 @@
               }
             }
           },
+          "402": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
           "404": {
             "description": "Default Response",
             "content": {
@@ -11508,7 +13898,7 @@
         "tags": [
           "Messages"
         ],
-        "description": "Send a DM reply on Instagram.",
+        "description": "Send a DM. Instagram replies are limited to the 24-hour window and require instagram_business_manage_messages. Twitter/X requires the dm.write scope; recipientId is the recipient user id. Costs 1 credit on Instagram and 5 credits on Twitter/X.",
         "requestBody": {
           "required": true,
           "content": {
@@ -11526,7 +13916,8 @@
                   "platform": {
                     "type": "string",
                     "enum": [
-                      "instagram"
+                      "instagram",
+                      "twitter"
                     ]
                   },
                   "accountId": {
@@ -11620,6 +14011,28 @@
               }
             }
           },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
           "404": {
             "description": "Default Response",
             "content": {
@@ -11679,7 +14092,8 @@
             "schema": {
               "type": "string",
               "enum": [
-                "instagram"
+                "instagram",
+                "twitter"
               ]
             },
             "in": "query",
@@ -11799,6 +14213,50 @@
             }
           },
           "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
             "description": "Default Response",
             "content": {
               "application/json": {
@@ -12119,6 +14577,28 @@
             }
           },
           "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
             "description": "Default Response",
             "content": {
               "application/json": {
@@ -12524,6 +15004,28 @@
               }
             }
           },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
           "404": {
             "description": "Default Response",
             "content": {
@@ -12703,6 +15205,28 @@
             }
           },
           "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
             "description": "Default Response",
             "content": {
               "application/json": {
@@ -13153,6 +15677,28 @@
               }
             }
           },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
           "404": {
             "description": "Default Response",
             "content": {
@@ -13214,6 +15760,28 @@
             }
           },
           "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
             "description": "Default Response",
             "content": {
               "application/json": {
@@ -13512,6 +16080,28 @@
               }
             }
           },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
           "404": {
             "description": "Default Response",
             "content": {
@@ -13763,6 +16353,216 @@
                       "type": "boolean"
                     },
                     "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/instagram/audio": {
+      "get": {
+        "operationId": "searchInstagramAudio",
+        "summary": "Search or revalidate Instagram Reel audio",
+        "tags": [
+          "Instagram"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "type": "string"
+            },
+            "in": "query",
+            "name": "accountId",
+            "required": true
+          },
+          {
+            "schema": {
+              "pattern": "^\\d+$",
+              "type": "string"
+            },
+            "in": "query",
+            "name": "audioId",
+            "required": false
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "music"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "original_sound"
+                  ]
+                }
+              ]
+            },
+            "in": "query",
+            "name": "audioType",
+            "required": false
+          },
+          {
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "in": "query",
+            "name": "q",
+            "required": false
+          }
+        ],
+        "security": [
+          {
+            "accessKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "audio"
+                  ],
+                  "properties": {
+                    "audio": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "audioId",
+                          "title",
+                          "audioType",
+                          "displayArtist",
+                          "durationInMs",
+                          "downloadUrl",
+                          "onPlatformAudioPreviewLink"
+                        ],
+                        "properties": {
+                          "audioId": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "audioType": {
+                            "type": "string"
+                          },
+                          "displayArtist": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "durationInMs": {
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "downloadUrl": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "onPlatformAudioPreviewLink": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
                       "type": "string"
                     }
                   }
@@ -14182,6 +16982,1080 @@
                   ],
                   "properties": {
                     "error": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/youtube/accounts/{accountId}/playlists": {
+      "get": {
+        "operationId": "getYouTubePlaylists",
+        "summary": "List playlists for a connected YouTube channel",
+        "tags": [
+          "YouTube"
+        ],
+        "description": "Returns every playlist owned by the selected connected YouTube channel. Use a returned playlist id as platformSpecificData.playlistId when publishing a video.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "accountId",
+            "required": true,
+            "description": "PostPeer integration ID of the connected YouTube channel."
+          }
+        ],
+        "security": [
+          {
+            "accessKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "playlists"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "playlists": {
+                      "type": "array",
+                      "items": {
+                        "additionalProperties": false,
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "title",
+                          "description",
+                          "privacy",
+                          "itemCount",
+                          "thumbnailUrl"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "description": {
+                            "type": "string"
+                          },
+                          "privacy": {
+                            "type": "string",
+                            "enum": [
+                              "public",
+                              "private",
+                              "unlisted"
+                            ]
+                          },
+                          "itemCount": {
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "thumbnailUrl": {
+                            "type": "string",
+                            "format": "uri",
+                            "nullable": true
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/youtube/accounts/{accountId}/videos/{videoId}": {
+      "get": {
+        "operationId": "getYouTubeVideo",
+        "summary": "Get YouTube video details",
+        "tags": [
+          "YouTube"
+        ],
+        "description": "Returns live details for a video on the selected connected YouTube channel.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "accountId",
+            "required": true,
+            "description": "PostPeer integration ID of the connected YouTube channel."
+          },
+          {
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "in": "path",
+            "name": "videoId",
+            "required": true,
+            "description": "YouTube video ID."
+          }
+        ],
+        "security": [
+          {
+            "accessKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "accountId",
+                    "platform",
+                    "video"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "accountId": {
+                      "type": "string"
+                    },
+                    "platform": {
+                      "type": "string",
+                      "enum": [
+                        "youtube"
+                      ]
+                    },
+                    "video": {
+                      "additionalProperties": false,
+                      "type": "object",
+                      "required": [
+                        "videoId",
+                        "channelId",
+                        "title",
+                        "description",
+                        "tags",
+                        "categoryId",
+                        "privacyStatus",
+                        "madeForKids",
+                        "containsSyntheticMedia"
+                      ],
+                      "properties": {
+                        "videoId": {
+                          "type": "string"
+                        },
+                        "channelId": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "description": {
+                          "type": "string"
+                        },
+                        "tags": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "categoryId": {
+                          "type": "string"
+                        },
+                        "privacyStatus": {
+                          "type": "string",
+                          "enum": [
+                            "public",
+                            "private",
+                            "unlisted"
+                          ]
+                        },
+                        "madeForKids": {
+                          "type": "boolean"
+                        },
+                        "containsSyntheticMedia": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateYouTubeVideo",
+        "summary": "Update an existing YouTube video",
+        "tags": [
+          "YouTube"
+        ],
+        "description": "Updates metadata, visibility, thumbnail, or playlist membership without re-uploading the video. The video must belong to the selected connected channel.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "type": "string"
+                  },
+                  "description": {
+                    "maxLength": 5000,
+                    "type": "string"
+                  },
+                  "tags": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "categoryId": {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "privacyStatus": {
+                    "type": "string",
+                    "enum": [
+                      "public",
+                      "private",
+                      "unlisted"
+                    ]
+                  },
+                  "thumbnailUrl": {
+                    "format": "uri",
+                    "type": "string"
+                  },
+                  "madeForKids": {
+                    "type": "boolean"
+                  },
+                  "containsSyntheticMedia": {
+                    "type": "boolean"
+                  },
+                  "playlistId": {
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "accountId",
+            "required": true,
+            "description": "PostPeer integration ID of the connected YouTube channel."
+          },
+          {
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "in": "path",
+            "name": "videoId",
+            "required": true,
+            "description": "YouTube video ID."
+          }
+        ],
+        "security": [
+          {
+            "accessKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "videoId",
+                    "updatedFields"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "videoId": {
+                      "type": "string"
+                    },
+                    "updatedFields": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/googlebusiness/performance": {
+      "get": {
+        "operationId": "getGoogleBusinessPerformance",
+        "summary": "Get Google Business Profile location performance",
+        "tags": [
+          "Google Business"
+        ],
+        "description": "Location-level performance for a connected Google Business Profile over a trailing window. Returns website clicks, call clicks, direction requests, messages (conversations), bookings, and profile impressions split by Search/Maps and desktop/mobile. `metrics` keeps the unified shape (impressions total + clicks); `breakdown` has every metric; pass daily=true for a per-day time series. Google deprecated per-post Google Business analytics in 2024, so only location-level metrics are available. Costs 1 credit.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "accountId",
+            "required": true,
+            "description": "Integration ID of the connected Google Business Profile location."
+          },
+          {
+            "schema": {
+              "minimum": 1,
+              "maximum": 540,
+              "default": 28,
+              "type": "integer"
+            },
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "description": "Trailing window in days (default 28)."
+          },
+          {
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            },
+            "in": "query",
+            "name": "daily",
+            "required": false,
+            "description": "Include a per-day time series in `daily`."
+          }
+        ],
+        "security": [
+          {
+            "accessKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "days",
+                    "metrics",
+                    "breakdown",
+                    "daily"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "days": {
+                      "type": "integer"
+                    },
+                    "metrics": {
+                      "type": "object",
+                      "required": [
+                        "impressions",
+                        "reach",
+                        "likes",
+                        "comments",
+                        "shares",
+                        "saves",
+                        "clicks",
+                        "views",
+                        "engagementRate"
+                      ],
+                      "properties": {
+                        "impressions": {
+                          "type": "number",
+                          "nullable": true
+                        },
+                        "reach": {
+                          "type": "number",
+                          "nullable": true
+                        },
+                        "likes": {
+                          "type": "number",
+                          "nullable": true
+                        },
+                        "comments": {
+                          "type": "number",
+                          "nullable": true
+                        },
+                        "shares": {
+                          "type": "number",
+                          "nullable": true
+                        },
+                        "saves": {
+                          "type": "number",
+                          "nullable": true
+                        },
+                        "clicks": {
+                          "type": "number",
+                          "nullable": true
+                        },
+                        "views": {
+                          "type": "number",
+                          "nullable": true
+                        },
+                        "engagementRate": {
+                          "type": "number",
+                          "nullable": true,
+                          "description": "Engagement rate (0-1). null when the platform does not report engagement."
+                        },
+                        "avgWatchTime": {
+                          "type": "number",
+                          "nullable": true,
+                          "description": "Instagram Reels only. Average watch time per view, in seconds. null for other media/platforms."
+                        },
+                        "totalWatchTime": {
+                          "type": "number",
+                          "nullable": true,
+                          "description": "Instagram Reels only. Total watch time in seconds, including replays. Meta flags this metric as in development, so it may be null."
+                        },
+                        "skipRate": {
+                          "type": "number",
+                          "nullable": true,
+                          "description": "Instagram Reels only. Reels skip rate as reported by Meta (reels_skip_rate, added Dec 2025) — the share of views that skipped past the reel. null for other media/platforms or when Meta has no value yet."
+                        }
+                      }
+                    },
+                    "breakdown": {
+                      "type": "object",
+                      "required": [
+                        "websiteClicks",
+                        "callClicks",
+                        "directionRequests",
+                        "conversations",
+                        "bookings",
+                        "impressions"
+                      ],
+                      "properties": {
+                        "websiteClicks": {
+                          "type": "integer"
+                        },
+                        "callClicks": {
+                          "type": "integer"
+                        },
+                        "directionRequests": {
+                          "type": "integer"
+                        },
+                        "conversations": {
+                          "type": "integer"
+                        },
+                        "bookings": {
+                          "type": "integer"
+                        },
+                        "impressions": {
+                          "type": "object",
+                          "required": [
+                            "desktopSearch",
+                            "mobileSearch",
+                            "desktopMaps",
+                            "mobileMaps",
+                            "total"
+                          ],
+                          "properties": {
+                            "desktopSearch": {
+                              "type": "integer"
+                            },
+                            "mobileSearch": {
+                              "type": "integer"
+                            },
+                            "desktopMaps": {
+                              "type": "integer"
+                            },
+                            "mobileMaps": {
+                              "type": "integer"
+                            },
+                            "total": {
+                              "type": "integer"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "daily": {
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "date",
+                              "websiteClicks",
+                              "callClicks",
+                              "directionRequests",
+                              "conversations",
+                              "bookings",
+                              "impressionsDesktopSearch",
+                              "impressionsMobileSearch",
+                              "impressionsDesktopMaps",
+                              "impressionsMobileMaps"
+                            ],
+                            "properties": {
+                              "date": {
+                                "type": "string"
+                              },
+                              "websiteClicks": {
+                                "type": "integer"
+                              },
+                              "callClicks": {
+                                "type": "integer"
+                              },
+                              "directionRequests": {
+                                "type": "integer"
+                              },
+                              "conversations": {
+                                "type": "integer"
+                              },
+                              "bookings": {
+                                "type": "integer"
+                              },
+                              "impressionsDesktopSearch": {
+                                "type": "integer"
+                              },
+                              "impressionsMobileSearch": {
+                                "type": "integer"
+                              },
+                              "impressionsDesktopMaps": {
+                                "type": "integer"
+                              },
+                              "impressionsMobileMaps": {
+                                "type": "integer"
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/googlebusiness/search-keywords": {
+      "get": {
+        "operationId": "getGoogleBusinessSearchKeywords",
+        "summary": "Get Google Business Profile search keywords",
+        "tags": [
+          "Google Business"
+        ],
+        "description": "The search terms people used to find a connected Google Business Profile, with impression counts, over the requested number of completed months (the current month is not yet available from Google). Low-volume terms return a lower bound (isLowerBound=true) rather than an exact count. Sorted by impressions, highest first. Costs 1 credit.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "accountId",
+            "required": true,
+            "description": "Integration ID of the connected Google Business Profile location."
+          },
+          {
+            "schema": {
+              "minimum": 1,
+              "maximum": 18,
+              "default": 1,
+              "type": "integer"
+            },
+            "in": "query",
+            "name": "months",
+            "required": false,
+            "description": "Number of completed months to include (default 1)."
+          }
+        ],
+        "security": [
+          {
+            "accessKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "startMonth",
+                    "endMonth",
+                    "keywords"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "startMonth": {
+                      "type": "string"
+                    },
+                    "endMonth": {
+                      "type": "string"
+                    },
+                    "keywords": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "keyword",
+                          "impressions",
+                          "isLowerBound"
+                        ],
+                        "properties": {
+                          "keyword": {
+                            "type": "string"
+                          },
+                          "impressions": {
+                            "type": "integer"
+                          },
+                          "isLowerBound": {
+                            "type": "boolean"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
                       "type": "string"
                     }
                   }

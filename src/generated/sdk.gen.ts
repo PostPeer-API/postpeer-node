@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { DeleteV1AppsByIdData, DeleteV1AppsByIdErrors, DeleteV1AppsByIdResponses, DeleteV1CommentAutomationsByIdData, DeleteV1CommentAutomationsByIdErrors, DeleteV1CommentAutomationsByIdResponses, DeleteV1CommentsByCommentIdData, DeleteV1CommentsByCommentIdErrors, DeleteV1CommentsByCommentIdResponses, DeleteV1ConnectIntegrationsByIdData, DeleteV1ConnectIntegrationsByIdErrors, DeleteV1ConnectIntegrationsByIdResponses, DeleteV1NotificationsByIdData, DeleteV1NotificationsByIdErrors, DeleteV1NotificationsByIdResponses, DeleteV1PostsByPostIdData, DeleteV1PostsByPostIdErrors, DeleteV1PostsByPostIdResponses, DeleteV1PostsScheduledByPostIdData, DeleteV1PostsScheduledByPostIdErrors, DeleteV1PostsScheduledByPostIdResponses, DeleteV1ProfilesByIdData, DeleteV1ProfilesByIdErrors, DeleteV1ProfilesByIdResponses, GetV1AnalyticsData, GetV1AnalyticsErrors, GetV1AnalyticsInstagramAccountInsightsData, GetV1AnalyticsInstagramAccountInsightsErrors, GetV1AnalyticsInstagramAccountInsightsResponses, GetV1AnalyticsInstagramDemographicsData, GetV1AnalyticsInstagramDemographicsErrors, GetV1AnalyticsInstagramDemographicsResponses, GetV1AnalyticsInstagramFollowerStatsData, GetV1AnalyticsInstagramFollowerStatsErrors, GetV1AnalyticsInstagramFollowerStatsResponses, GetV1AnalyticsResponses, GetV1AppsByIdData, GetV1AppsByIdErrors, GetV1AppsByIdResponses, GetV1AppsData, GetV1AppsResponses, GetV1CommentAutomationsByIdLogsData, GetV1CommentAutomationsByIdLogsErrors, GetV1CommentAutomationsByIdLogsResponses, GetV1CommentAutomationsData, GetV1CommentAutomationsErrors, GetV1CommentAutomationsPostsData, GetV1CommentAutomationsPostsErrors, GetV1CommentAutomationsPostsResponses, GetV1CommentAutomationsResponses, GetV1CommentsData, GetV1CommentsErrors, GetV1CommentsResponses, GetV1ConnectByPlatformData, GetV1ConnectByPlatformErrors, GetV1ConnectByPlatformResponses, GetV1ConnectFacebookSelectionByTokenData, GetV1ConnectFacebookSelectionByTokenErrors, GetV1ConnectFacebookSelectionByTokenResponses, GetV1ConnectIntegrationsByIdData, GetV1ConnectIntegrationsByIdErrors, GetV1ConnectIntegrationsByIdResponses, GetV1ConnectIntegrationsData, GetV1ConnectIntegrationsResponses, GetV1ConnectLinkedinSelectionByTokenData, GetV1ConnectLinkedinSelectionByTokenErrors, GetV1ConnectLinkedinSelectionByTokenResponses, GetV1HealthAuthData, GetV1HealthAuthResponses, GetV1HealthData, GetV1HealthResponses, GetV1LinkedinOrganizationLookupData, GetV1LinkedinOrganizationLookupErrors, GetV1LinkedinOrganizationLookupResponses, GetV1MessagesByConversationIdData, GetV1MessagesByConversationIdErrors, GetV1MessagesByConversationIdResponses, GetV1MessagesData, GetV1MessagesErrors, GetV1MessagesResponses, GetV1NotificationsByIdData, GetV1NotificationsByIdErrors, GetV1NotificationsByIdResponses, GetV1NotificationsData, GetV1NotificationsResponses, GetV1PinterestBoardsData, GetV1PinterestBoardsErrors, GetV1PinterestBoardsResponses, GetV1PlatformsData, GetV1PlatformsResponses, GetV1PostsByPostIdData, GetV1PostsByPostIdErrors, GetV1PostsByPostIdResponses, GetV1PostsData, GetV1PostsErrors, GetV1PostsResponses, GetV1PostsScheduledData, GetV1PostsScheduledResponses, GetV1ProfilesByIdData, GetV1ProfilesByIdErrors, GetV1ProfilesByIdResponses, GetV1ProfilesData, GetV1ProfilesResponses, GetV1TiktokCreatorInfoData, GetV1TiktokCreatorInfoErrors, GetV1TiktokCreatorInfoResponses, GetV1UsageData, GetV1UsageErrors, GetV1UsageResponses, PatchV1AppsByIdData, PatchV1AppsByIdErrors, PatchV1AppsByIdResponses, PatchV1CommentAutomationsByIdData, PatchV1CommentAutomationsByIdErrors, PatchV1CommentAutomationsByIdResponses, PatchV1CommentsByCommentIdData, PatchV1CommentsByCommentIdErrors, PatchV1CommentsByCommentIdResponses, PatchV1ConnectIntegrationsByIdData, PatchV1ConnectIntegrationsByIdErrors, PatchV1ConnectIntegrationsByIdResponses, PatchV1NotificationsByIdData, PatchV1NotificationsByIdErrors, PatchV1NotificationsByIdResponses, PatchV1PostsScheduledByPostIdData, PatchV1PostsScheduledByPostIdErrors, PatchV1PostsScheduledByPostIdResponses, PatchV1ProfilesByIdData, PatchV1ProfilesByIdErrors, PatchV1ProfilesByIdResponses, PostV1AiImageData, PostV1AiImageErrors, PostV1AiImageResponses, PostV1AiWriteData, PostV1AiWriteErrors, PostV1AiWriteResponses, PostV1AppsData, PostV1AppsErrors, PostV1AppsResponses, PostV1CommentAutomationsData, PostV1CommentAutomationsErrors, PostV1CommentAutomationsResponses, PostV1CommentsData, PostV1CommentsErrors, PostV1CommentsResponses, PostV1ConnectBlueskyAuthData, PostV1ConnectBlueskyAuthErrors, PostV1ConnectFacebookSelectionByTokenData, PostV1ConnectFacebookSelectionByTokenErrors, PostV1ConnectFacebookSelectionByTokenResponses, PostV1ConnectLinkedinSelectionByTokenData, PostV1ConnectLinkedinSelectionByTokenErrors, PostV1ConnectLinkedinSelectionByTokenResponses, PostV1MediaUploadData, PostV1MediaUploadErrors, PostV1MediaUploadResponses, PostV1MessagesData, PostV1MessagesErrors, PostV1MessagesResponses, PostV1NotificationsData, PostV1NotificationsErrors, PostV1NotificationsResponses, PostV1NotificationsTestData, PostV1NotificationsTestErrors, PostV1NotificationsTestResponses, PostV1PostsByPostIdRetryData, PostV1PostsByPostIdRetryErrors, PostV1PostsByPostIdRetryResponses, PostV1PostsData, PostV1PostsErrors, PostV1PostsResponses, PostV1PostsSyncExternalData, PostV1PostsSyncExternalErrors, PostV1PostsSyncExternalResponses, PostV1ProfilesData, PostV1ProfilesResponses, PutV1PostsByPostIdData, PutV1PostsByPostIdErrors, PutV1PostsByPostIdResponses, PutV1PostsScheduledByPostIdData, PutV1PostsScheduledByPostIdErrors, PutV1PostsScheduledByPostIdResponses } from './types.gen';
+import type { DeleteV1AppsByIdData, DeleteV1AppsByIdErrors, DeleteV1AppsByIdResponses, DeleteV1CommentAutomationsByIdData, DeleteV1CommentAutomationsByIdErrors, DeleteV1CommentAutomationsByIdResponses, DeleteV1CommentsByCommentIdData, DeleteV1CommentsByCommentIdErrors, DeleteV1CommentsByCommentIdResponses, DeleteV1ConnectIntegrationsByIdData, DeleteV1ConnectIntegrationsByIdErrors, DeleteV1ConnectIntegrationsByIdResponses, DeleteV1MediaData, DeleteV1MediaErrors, DeleteV1MediaResponses, DeleteV1NotificationsByIdData, DeleteV1NotificationsByIdErrors, DeleteV1NotificationsByIdResponses, DeleteV1PostsByPostIdData, DeleteV1PostsByPostIdErrors, DeleteV1PostsByPostIdResponses, DeleteV1PostsScheduledByPostIdData, DeleteV1PostsScheduledByPostIdErrors, DeleteV1PostsScheduledByPostIdResponses, DeleteV1ProfilesByIdData, DeleteV1ProfilesByIdErrors, DeleteV1ProfilesByIdResponses, DeleteV1ReviewsByReviewIdReplyData, DeleteV1ReviewsByReviewIdReplyErrors, DeleteV1ReviewsByReviewIdReplyResponses, GetV1AnalyticsData, GetV1AnalyticsErrors, GetV1AnalyticsFollowersData, GetV1AnalyticsFollowersErrors, GetV1AnalyticsFollowersResponses, GetV1AnalyticsInstagramAccountInsightsData, GetV1AnalyticsInstagramAccountInsightsErrors, GetV1AnalyticsInstagramAccountInsightsResponses, GetV1AnalyticsInstagramDemographicsData, GetV1AnalyticsInstagramDemographicsErrors, GetV1AnalyticsInstagramDemographicsResponses, GetV1AnalyticsInstagramFollowerStatsData, GetV1AnalyticsInstagramFollowerStatsErrors, GetV1AnalyticsInstagramFollowerStatsResponses, GetV1AnalyticsResponses, GetV1AppsByIdData, GetV1AppsByIdErrors, GetV1AppsByIdResponses, GetV1AppsData, GetV1AppsResponses, GetV1CommentAutomationsByIdLogsData, GetV1CommentAutomationsByIdLogsErrors, GetV1CommentAutomationsByIdLogsResponses, GetV1CommentAutomationsData, GetV1CommentAutomationsErrors, GetV1CommentAutomationsPostsData, GetV1CommentAutomationsPostsErrors, GetV1CommentAutomationsPostsResponses, GetV1CommentAutomationsResponses, GetV1CommentsData, GetV1CommentsErrors, GetV1CommentsResponses, GetV1ConnectByPlatformData, GetV1ConnectByPlatformErrors, GetV1ConnectByPlatformResponses, GetV1ConnectFacebookSelectionByTokenData, GetV1ConnectFacebookSelectionByTokenErrors, GetV1ConnectFacebookSelectionByTokenResponses, GetV1ConnectGooglebusinessSelectionByTokenData, GetV1ConnectGooglebusinessSelectionByTokenErrors, GetV1ConnectGooglebusinessSelectionByTokenResponses, GetV1ConnectInstagramSelectionByTokenData, GetV1ConnectInstagramSelectionByTokenErrors, GetV1ConnectInstagramSelectionByTokenResponses, GetV1ConnectIntegrationsByIdData, GetV1ConnectIntegrationsByIdErrors, GetV1ConnectIntegrationsByIdResponses, GetV1ConnectIntegrationsData, GetV1ConnectIntegrationsResponses, GetV1ConnectLinkedinSelectionByTokenData, GetV1ConnectLinkedinSelectionByTokenErrors, GetV1ConnectLinkedinSelectionByTokenResponses, GetV1GooglebusinessPerformanceData, GetV1GooglebusinessPerformanceErrors, GetV1GooglebusinessPerformanceResponses, GetV1GooglebusinessSearchKeywordsData, GetV1GooglebusinessSearchKeywordsErrors, GetV1GooglebusinessSearchKeywordsResponses, GetV1HealthAuthData, GetV1HealthAuthResponses, GetV1HealthData, GetV1HealthResponses, GetV1InstagramAudioData, GetV1InstagramAudioErrors, GetV1InstagramAudioResponses, GetV1LinkedinOrganizationLookupData, GetV1LinkedinOrganizationLookupErrors, GetV1LinkedinOrganizationLookupResponses, GetV1MessagesByConversationIdData, GetV1MessagesByConversationIdErrors, GetV1MessagesByConversationIdResponses, GetV1MessagesData, GetV1MessagesErrors, GetV1MessagesResponses, GetV1NotificationsByIdData, GetV1NotificationsByIdErrors, GetV1NotificationsByIdResponses, GetV1NotificationsData, GetV1NotificationsResponses, GetV1PinterestBoardsData, GetV1PinterestBoardsErrors, GetV1PinterestBoardsResponses, GetV1PlatformsData, GetV1PlatformsResponses, GetV1PostsByPostIdData, GetV1PostsByPostIdErrors, GetV1PostsByPostIdResponses, GetV1PostsData, GetV1PostsErrors, GetV1PostsResponses, GetV1PostsScheduledData, GetV1PostsScheduledResponses, GetV1ProfilesByIdData, GetV1ProfilesByIdErrors, GetV1ProfilesByIdResponses, GetV1ProfilesData, GetV1ProfilesResponses, GetV1ReviewsData, GetV1ReviewsErrors, GetV1ReviewsResponses, GetV1TiktokCreatorInfoData, GetV1TiktokCreatorInfoErrors, GetV1TiktokCreatorInfoResponses, GetV1UsageData, GetV1UsageErrors, GetV1UsageResponses, GetV1YoutubeAccountsByAccountIdPlaylistsData, GetV1YoutubeAccountsByAccountIdPlaylistsErrors, GetV1YoutubeAccountsByAccountIdPlaylistsResponses, GetV1YoutubeAccountsByAccountIdVideosByVideoIdData, GetV1YoutubeAccountsByAccountIdVideosByVideoIdErrors, GetV1YoutubeAccountsByAccountIdVideosByVideoIdResponses, PatchV1AppsByIdData, PatchV1AppsByIdErrors, PatchV1AppsByIdResponses, PatchV1CommentAutomationsByIdData, PatchV1CommentAutomationsByIdErrors, PatchV1CommentAutomationsByIdResponses, PatchV1CommentsByCommentIdData, PatchV1CommentsByCommentIdErrors, PatchV1CommentsByCommentIdResponses, PatchV1ConnectIntegrationsByIdData, PatchV1ConnectIntegrationsByIdErrors, PatchV1ConnectIntegrationsByIdResponses, PatchV1NotificationsByIdData, PatchV1NotificationsByIdErrors, PatchV1NotificationsByIdResponses, PatchV1PostsScheduledByPostIdData, PatchV1PostsScheduledByPostIdErrors, PatchV1PostsScheduledByPostIdResponses, PatchV1ProfilesByIdData, PatchV1ProfilesByIdErrors, PatchV1ProfilesByIdResponses, PatchV1YoutubeAccountsByAccountIdVideosByVideoIdData, PatchV1YoutubeAccountsByAccountIdVideosByVideoIdErrors, PatchV1YoutubeAccountsByAccountIdVideosByVideoIdResponses, PostV1AiImageData, PostV1AiImageErrors, PostV1AiImageResponses, PostV1AiWriteData, PostV1AiWriteErrors, PostV1AiWriteResponses, PostV1AppsData, PostV1AppsErrors, PostV1AppsResponses, PostV1CommentAutomationsData, PostV1CommentAutomationsErrors, PostV1CommentAutomationsResponses, PostV1CommentsData, PostV1CommentsErrors, PostV1CommentsResponses, PostV1ConnectBlueskyAuthData, PostV1ConnectBlueskyAuthErrors, PostV1ConnectFacebookSelectionByTokenData, PostV1ConnectFacebookSelectionByTokenErrors, PostV1ConnectFacebookSelectionByTokenResponses, PostV1ConnectGooglebusinessSelectionByTokenData, PostV1ConnectGooglebusinessSelectionByTokenErrors, PostV1ConnectGooglebusinessSelectionByTokenResponses, PostV1ConnectInstagramSelectionByTokenData, PostV1ConnectInstagramSelectionByTokenErrors, PostV1ConnectInstagramSelectionByTokenResponses, PostV1ConnectLinkedinSelectionByTokenData, PostV1ConnectLinkedinSelectionByTokenErrors, PostV1ConnectLinkedinSelectionByTokenResponses, PostV1MediaUploadData, PostV1MediaUploadErrors, PostV1MediaUploadResponses, PostV1MessagesData, PostV1MessagesErrors, PostV1MessagesResponses, PostV1NotificationsData, PostV1NotificationsErrors, PostV1NotificationsResponses, PostV1NotificationsTestData, PostV1NotificationsTestErrors, PostV1NotificationsTestResponses, PostV1PostsByPostIdRetryData, PostV1PostsByPostIdRetryErrors, PostV1PostsByPostIdRetryResponses, PostV1PostsData, PostV1PostsErrors, PostV1PostsResponses, PostV1PostsSyncExternalData, PostV1PostsSyncExternalErrors, PostV1PostsSyncExternalResponses, PostV1ProfilesData, PostV1ProfilesResponses, PostV1ReviewsReplyData, PostV1ReviewsReplyErrors, PostV1ReviewsReplyResponses, PutV1PostsByPostIdData, PutV1PostsByPostIdErrors, PutV1PostsByPostIdResponses, PutV1PostsScheduledByPostIdData, PutV1PostsScheduledByPostIdErrors, PutV1PostsScheduledByPostIdResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -178,7 +178,7 @@ export class Connect extends HeyApiClient {
     /**
      * Get OAuth URL for a platform
      *
-     * Initiates an OAuth connection flow. By default, PostPeer hosts any required account selection UI and then returns the user to redirectUri. For LinkedIn or Facebook custom account-selection UI, pass headless=true; if selection is required, the callback redirects to redirectUri with status=selection_required, platform, and selectionToken.
+     * Initiates an OAuth connection flow. By default, PostPeer hosts any required account selection UI and then returns the user to redirectUri. For LinkedIn, Facebook, or Google Business custom account-selection UI, pass headless=true; if selection is required, the callback redirects to redirectUri with status=selection_required, platform, and selectionToken.
      */
     public getOAuthUrl<ThrowOnError extends boolean = false>(options: Options<GetV1ConnectByPlatformData, ThrowOnError>): RequestResult<GetV1ConnectByPlatformResponses, GetV1ConnectByPlatformErrors, ThrowOnError> {
         return (options.client ?? this.client).get<GetV1ConnectByPlatformResponses, GetV1ConnectByPlatformErrors, ThrowOnError>({
@@ -606,7 +606,7 @@ export class Posts extends HeyApiClient {
     /**
      * Sync recent posts published outside PostPeer
      *
-     * Fetches at most the 50 most recent posts from one connected account and stores posts published outside PostPeer. Existing PostPeer posts are updated instead of duplicated. Provide url or postId to verify one post. Requests are debounced per account for 15 seconds. Supported accounts: Twitter, YouTube, Pinterest, LinkedIn organization pages, TikTok, Facebook, Instagram, Threads, and Google Business.
+     * Fetches at most the 50 most recent posts live from one connected account and stores post metadata published outside PostPeer. Analytics are returned live but never persisted. Existing PostPeer posts are updated instead of duplicated. YouTube results include visibility and can be filtered by public, private, or unlisted visibility. Provide url or postId to verify one post. Supported accounts: Twitter, YouTube, Pinterest, LinkedIn organization pages, TikTok, Facebook, Instagram, Threads, and Google Business.
      */
     public syncExternal<ThrowOnError extends boolean = false>(options: Options<PostV1PostsSyncExternalData, ThrowOnError>): RequestResult<PostV1PostsSyncExternalResponses, PostV1PostsSyncExternalErrors, ThrowOnError> {
         return (options.client ?? this.client).post<PostV1PostsSyncExternalResponses, PostV1PostsSyncExternalErrors, ThrowOnError>({
@@ -629,6 +629,8 @@ export class Posts extends HeyApiClient {
 export class Media extends HeyApiClient {
     /**
      * Get a presigned S3 URL to upload a media file
+     *
+     * Returns a presigned S3 URL to upload a media file. Free projects are limited to 100 MB of total stored media; buying any plan or a one-time credit pack removes the limit. Pass `sizeBytes` for exact limit enforcement and so the file is tracked in your media library and counts toward storage (otherwise the request is only rejected when the project is already at or over the cap). Returns 413 when the storage limit is exceeded.
      */
     public upload<ThrowOnError extends boolean = false>(options: Options<PostV1MediaUploadData, ThrowOnError>): RequestResult<PostV1MediaUploadResponses, PostV1MediaUploadErrors, ThrowOnError> {
         return (options.client ?? this.client).post<PostV1MediaUploadResponses, PostV1MediaUploadErrors, ThrowOnError>({
@@ -688,7 +690,7 @@ export class Analytics extends HeyApiClient {
     /**
      * Get post analytics
      *
-     * With postId, returns analytics for a single post. Without postId, returns a paginated list of published posts with analytics. Accepts both PostPeer post IDs and external platform post IDs (auto-resolved). fromDate defaults to 90 days ago if omitted, max range 366 days. Each call costs 1 credit.
+     * With postId, returns live analytics for a single post. Without postId, accountId is required: PostPeer paginates that account’s stored post metadata, then fetches metrics live from the platform. source=platform is supported only with postId; sync external posts before listing them. fromDate defaults to 90 days ago if omitted, max range 366 days. Each call costs 1 credit.
      */
     public get<ThrowOnError extends boolean = false>(options?: Options<GetV1AnalyticsData, ThrowOnError>): RequestResult<GetV1AnalyticsResponses, GetV1AnalyticsErrors, ThrowOnError> {
         return (options?.client ?? this.client).get<GetV1AnalyticsResponses, GetV1AnalyticsErrors, ThrowOnError>({
@@ -708,7 +710,7 @@ export class Comments extends HeyApiClient {
     /**
      * List comments on a post
      *
-     * Fetch comments (and first-level replies) on a post from a connected Facebook Page, Instagram Business account, Threads account, or LinkedIn account. Requires the account to have the relevant permissions approved (pages_read_user_content for Facebook, instagram_business_manage_comments for Instagram, threads_manage_replies for Threads, Community Management social-feed scopes for LinkedIn).
+     * Fetch comments (and first-level replies) on a post from a connected Facebook Page, Instagram Business account, Threads account, LinkedIn account, YouTube video, or Twitter/X tweet. For YouTube, pass the video ID as postId; for Twitter, pass the tweet ID as postId (replies are found via recent search, which covers the last ~7 days and needs an X plan with search access). Requires the relevant permissions (pages_read_user_content for Facebook; instagram_business_manage_comments for direct Instagram Login or instagram_manage_comments for Facebook Login; threads_manage_replies for Threads; Community Management social-feed scopes for LinkedIn; youtube.force-ssl for YouTube; tweet.read for Twitter). Listing Twitter replies costs 1 credit; other platforms list for free.
      */
     public list<ThrowOnError extends boolean = false>(options: Options<GetV1CommentsData, ThrowOnError>): RequestResult<GetV1CommentsResponses, GetV1CommentsErrors, ThrowOnError> {
         return (options.client ?? this.client).get<GetV1CommentsResponses, GetV1CommentsErrors, ThrowOnError>({
@@ -721,7 +723,7 @@ export class Comments extends HeyApiClient {
     /**
      * Create a comment or reply
      *
-     * Post a top-level comment on an Instagram, Facebook, or LinkedIn post, or a top-level post on Threads (provide `postId`), or reply to an existing comment on Facebook, Instagram, Threads, or LinkedIn (provide `commentId`).
+     * Post a top-level comment on an Instagram, Facebook, LinkedIn, or YouTube post/video, or a top-level post on Threads (provide `postId`), or reply to an existing comment on Facebook, Instagram, Threads, LinkedIn, YouTube, or Twitter/X (provide `commentId`). For YouTube, postId is the video ID and commentId is the parent comment ID. On Twitter/X a comment is a reply tweet: postId is the tweet ID and commentId is the reply tweet ID. Costs 1 credit on most platforms; Twitter costs 5 credits (50 if the text contains a link), the same as a tweet. Note: a Twitter reply can also be published via the posting API using platformSpecificData.replyToTweetId.
      */
     public create<ThrowOnError extends boolean = false>(options: Options<PostV1CommentsData, ThrowOnError>): RequestResult<PostV1CommentsResponses, PostV1CommentsErrors, ThrowOnError> {
         return (options.client ?? this.client).post<PostV1CommentsResponses, PostV1CommentsErrors, ThrowOnError>({
@@ -738,7 +740,7 @@ export class Comments extends HeyApiClient {
     /**
      * Delete a comment
      *
-     * Delete a comment on a Facebook Page post, Instagram Business post, or LinkedIn post. Not supported on Threads (the API does not allow deleting others' replies).
+     * Delete a comment on a Facebook Page post, Instagram Business post, LinkedIn post, YouTube video, or Twitter/X tweet. On Twitter/X this deletes your own reply tweet and costs 3 credits. On YouTube this removes the comment: your channel's own comments are deleted, and comments written by someone else on a video your channel owns are rejected (taken down permanently), since YouTube forbids deleting another user's comment. Not supported on Threads (the API does not allow deleting others' replies).
      */
     public delete<ThrowOnError extends boolean = false>(options: Options<DeleteV1CommentsByCommentIdData, ThrowOnError>): RequestResult<DeleteV1CommentsByCommentIdResponses, DeleteV1CommentsByCommentIdErrors, ThrowOnError> {
         return (options.client ?? this.client).delete<DeleteV1CommentsByCommentIdResponses, DeleteV1CommentsByCommentIdErrors, ThrowOnError>({
@@ -751,7 +753,7 @@ export class Comments extends HeyApiClient {
     /**
      * Hide or unhide a comment
      *
-     * Hide or unhide a comment on an Instagram Business post. Pass `hidden: true` to hide, `hidden: false` to unhide. Instagram only.
+     * Hide or unhide a comment. On Instagram, hides a comment on a Business post. On Twitter/X, hides a reply to one of your tweets (requires the tweet.moderate.write scope, so accounts connected before it was added must reconnect). Pass `hidden: true` to hide, `hidden: false` to unhide. Not supported on YouTube, which has no reversible hide — use delete to take a comment down (permanent).
      */
     public hide<ThrowOnError extends boolean = false>(options: Options<PatchV1CommentsByCommentIdData, ThrowOnError>): RequestResult<PatchV1CommentsByCommentIdResponses, PatchV1CommentsByCommentIdErrors, ThrowOnError> {
         return (options.client ?? this.client).patch<PatchV1CommentsByCommentIdResponses, PatchV1CommentsByCommentIdErrors, ThrowOnError>({
@@ -770,7 +772,7 @@ export class Messages extends HeyApiClient {
     /**
      * List conversations
      *
-     * List DM conversations for a connected Instagram Business account. Requires instagram_business_manage_messages.
+     * List DM conversations for a connected account. Instagram requires instagram_business_manage_messages (Instagram Login) or instagram_manage_messages (Facebook Login). Twitter/X requires the dm.read scope; conversations are derived from recent DM events.
      */
     public listConversations<ThrowOnError extends boolean = false>(options: Options<GetV1MessagesData, ThrowOnError>): RequestResult<GetV1MessagesResponses, GetV1MessagesErrors, ThrowOnError> {
         return (options.client ?? this.client).get<GetV1MessagesResponses, GetV1MessagesErrors, ThrowOnError>({
@@ -783,7 +785,7 @@ export class Messages extends HeyApiClient {
     /**
      * Send a message
      *
-     * Send a DM reply on Instagram.
+     * Send a DM. Instagram replies are limited to the 24-hour window and require instagram_business_manage_messages. Twitter/X requires the dm.write scope; recipientId is the recipient user id. Costs 1 credit on Instagram and 5 credits on Twitter/X.
      */
     public send<ThrowOnError extends boolean = false>(options: Options<PostV1MessagesData, ThrowOnError>): RequestResult<PostV1MessagesResponses, PostV1MessagesErrors, ThrowOnError> {
         return (options.client ?? this.client).post<PostV1MessagesResponses, PostV1MessagesErrors, ThrowOnError>({
@@ -982,6 +984,199 @@ export class PostPeer extends HeyApiClient {
     }) {
         super(args);
         PostPeer.__registry.set(this, args?.key);
+    }
+    
+    public getInstagramSelection<ThrowOnError extends boolean = false>(options: Options<GetV1ConnectInstagramSelectionByTokenData, ThrowOnError>): RequestResult<GetV1ConnectInstagramSelectionByTokenResponses, GetV1ConnectInstagramSelectionByTokenErrors, ThrowOnError> {
+        return (options.client ?? this.client).get<GetV1ConnectInstagramSelectionByTokenResponses, GetV1ConnectInstagramSelectionByTokenErrors, ThrowOnError>({ url: '/v1/connect/instagram/selection/{token}', ...options });
+    }
+    
+    public submitInstagramSelection<ThrowOnError extends boolean = false>(options: Options<PostV1ConnectInstagramSelectionByTokenData, ThrowOnError>): RequestResult<PostV1ConnectInstagramSelectionByTokenResponses, PostV1ConnectInstagramSelectionByTokenErrors, ThrowOnError> {
+        return (options.client ?? this.client).post<PostV1ConnectInstagramSelectionByTokenResponses, PostV1ConnectInstagramSelectionByTokenErrors, ThrowOnError>({
+            url: '/v1/connect/instagram/selection/{token}',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Get pending Google Business location choices
+     *
+     * Returns the Google Business Profile locations available after OAuth. The selection token is short-lived and one-time.
+     */
+    public getGoogleBusinessSelection<ThrowOnError extends boolean = false>(options: Options<GetV1ConnectGooglebusinessSelectionByTokenData, ThrowOnError>): RequestResult<GetV1ConnectGooglebusinessSelectionByTokenResponses, GetV1ConnectGooglebusinessSelectionByTokenErrors, ThrowOnError> {
+        return (options.client ?? this.client).get<GetV1ConnectGooglebusinessSelectionByTokenResponses, GetV1ConnectGooglebusinessSelectionByTokenErrors, ThrowOnError>({ url: '/v1/connect/googlebusiness/selection/{token}', ...options });
+    }
+    
+    /**
+     * Save selected Google Business locations
+     *
+     * Saves only the selected Google Business Profile locations as integrations, then invalidates the one-time selection token.
+     */
+    public submitGoogleBusinessSelection<ThrowOnError extends boolean = false>(options: Options<PostV1ConnectGooglebusinessSelectionByTokenData, ThrowOnError>): RequestResult<PostV1ConnectGooglebusinessSelectionByTokenResponses, PostV1ConnectGooglebusinessSelectionByTokenErrors, ThrowOnError> {
+        return (options.client ?? this.client).post<PostV1ConnectGooglebusinessSelectionByTokenResponses, PostV1ConnectGooglebusinessSelectionByTokenErrors, ThrowOnError>({
+            url: '/v1/connect/googlebusiness/selection/{token}',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Delete a media file
+     *
+     * Permanently deletes a media file from storage (S3 + CDN origin) and frees the space it used from your project storage. Pass the `url` returned by /media/upload. The URL must belong to your project. Returns the number of bytes freed.
+     */
+    public deleteMedia<ThrowOnError extends boolean = false>(options: Options<DeleteV1MediaData, ThrowOnError>): RequestResult<DeleteV1MediaResponses, DeleteV1MediaErrors, ThrowOnError> {
+        return (options.client ?? this.client).delete<DeleteV1MediaResponses, DeleteV1MediaErrors, ThrowOnError>({
+            security: [{ name: 'x-access-key', type: 'apiKey' }],
+            url: '/v1/media/',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Get an account follower count
+     *
+     * Returns a connected account's current follower or subscriber count. Supported platforms: facebook, instagram, linkedin (company pages only), youtube, pinterest, bluesky. `followers` is null when the platform or account type can't report it, or the count is hidden. Each successful call costs 1 credit.
+     */
+    public getFollowerCount<ThrowOnError extends boolean = false>(options: Options<GetV1AnalyticsFollowersData, ThrowOnError>): RequestResult<GetV1AnalyticsFollowersResponses, GetV1AnalyticsFollowersErrors, ThrowOnError> {
+        return (options.client ?? this.client).get<GetV1AnalyticsFollowersResponses, GetV1AnalyticsFollowersErrors, ThrowOnError>({
+            security: [{ name: 'x-access-key', type: 'apiKey' }],
+            url: '/v1/analytics/followers',
+            ...options
+        });
+    }
+    
+    /**
+     * List reviews on a Google Business Profile
+     *
+     * Fetch reviews (newest first) for a connected Google Business Profile location, including the star rating, reviewer name, review text, and the current owner reply if one exists. Pass the integration ID as accountId. Requires the business.manage scope, which PostPeer requests at connect. Google returns up to 50 reviews per page; use nextCursor to page. Listing reviews is free.
+     */
+    public listReviews<ThrowOnError extends boolean = false>(options: Options<GetV1ReviewsData, ThrowOnError>): RequestResult<GetV1ReviewsResponses, GetV1ReviewsErrors, ThrowOnError> {
+        return (options.client ?? this.client).get<GetV1ReviewsResponses, GetV1ReviewsErrors, ThrowOnError>({
+            security: [{ name: 'x-access-key', type: 'apiKey' }],
+            url: '/v1/reviews/',
+            ...options
+        });
+    }
+    
+    /**
+     * Reply to a review
+     *
+     * Post the business owner reply to a Google Business Profile review. A review has a single owner reply, so sending again overwrites the previous one. Pass the integration ID as accountId and the review id from listReviews. Costs 1 credit.
+     */
+    public replyToReview<ThrowOnError extends boolean = false>(options: Options<PostV1ReviewsReplyData, ThrowOnError>): RequestResult<PostV1ReviewsReplyResponses, PostV1ReviewsReplyErrors, ThrowOnError> {
+        return (options.client ?? this.client).post<PostV1ReviewsReplyResponses, PostV1ReviewsReplyErrors, ThrowOnError>({
+            security: [{ name: 'x-access-key', type: 'apiKey' }],
+            url: '/v1/reviews/reply',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Delete a review reply
+     *
+     * Delete the business owner reply from a Google Business Profile review. Pass the integration ID as accountId. Deleting a reply is free.
+     */
+    public deleteReviewReply<ThrowOnError extends boolean = false>(options: Options<DeleteV1ReviewsByReviewIdReplyData, ThrowOnError>): RequestResult<DeleteV1ReviewsByReviewIdReplyResponses, DeleteV1ReviewsByReviewIdReplyErrors, ThrowOnError> {
+        return (options.client ?? this.client).delete<DeleteV1ReviewsByReviewIdReplyResponses, DeleteV1ReviewsByReviewIdReplyErrors, ThrowOnError>({
+            security: [{ name: 'x-access-key', type: 'apiKey' }],
+            url: '/v1/reviews/{reviewId}/reply',
+            ...options
+        });
+    }
+    
+    /**
+     * Search or revalidate Instagram Reel audio
+     */
+    public searchInstagramAudio<ThrowOnError extends boolean = false>(options: Options<GetV1InstagramAudioData, ThrowOnError>): RequestResult<GetV1InstagramAudioResponses, GetV1InstagramAudioErrors, ThrowOnError> {
+        return (options.client ?? this.client).get<GetV1InstagramAudioResponses, GetV1InstagramAudioErrors, ThrowOnError>({
+            security: [{ name: 'x-access-key', type: 'apiKey' }],
+            url: '/v1/instagram/audio',
+            ...options
+        });
+    }
+    
+    /**
+     * List playlists for a connected YouTube channel
+     *
+     * Returns every playlist owned by the selected connected YouTube channel. Use a returned playlist id as platformSpecificData.playlistId when publishing a video.
+     */
+    public getYouTubePlaylists<ThrowOnError extends boolean = false>(options: Options<GetV1YoutubeAccountsByAccountIdPlaylistsData, ThrowOnError>): RequestResult<GetV1YoutubeAccountsByAccountIdPlaylistsResponses, GetV1YoutubeAccountsByAccountIdPlaylistsErrors, ThrowOnError> {
+        return (options.client ?? this.client).get<GetV1YoutubeAccountsByAccountIdPlaylistsResponses, GetV1YoutubeAccountsByAccountIdPlaylistsErrors, ThrowOnError>({
+            security: [{ name: 'x-access-key', type: 'apiKey' }],
+            url: '/v1/youtube/accounts/{accountId}/playlists',
+            ...options
+        });
+    }
+    
+    /**
+     * Get YouTube video details
+     *
+     * Returns live details for a video on the selected connected YouTube channel.
+     */
+    public getYouTubeVideo<ThrowOnError extends boolean = false>(options: Options<GetV1YoutubeAccountsByAccountIdVideosByVideoIdData, ThrowOnError>): RequestResult<GetV1YoutubeAccountsByAccountIdVideosByVideoIdResponses, GetV1YoutubeAccountsByAccountIdVideosByVideoIdErrors, ThrowOnError> {
+        return (options.client ?? this.client).get<GetV1YoutubeAccountsByAccountIdVideosByVideoIdResponses, GetV1YoutubeAccountsByAccountIdVideosByVideoIdErrors, ThrowOnError>({
+            security: [{ name: 'x-access-key', type: 'apiKey' }],
+            url: '/v1/youtube/accounts/{accountId}/videos/{videoId}',
+            ...options
+        });
+    }
+    
+    /**
+     * Update an existing YouTube video
+     *
+     * Updates metadata, visibility, thumbnail, or playlist membership without re-uploading the video. The video must belong to the selected connected channel.
+     */
+    public updateYouTubeVideo<ThrowOnError extends boolean = false>(options: Options<PatchV1YoutubeAccountsByAccountIdVideosByVideoIdData, ThrowOnError>): RequestResult<PatchV1YoutubeAccountsByAccountIdVideosByVideoIdResponses, PatchV1YoutubeAccountsByAccountIdVideosByVideoIdErrors, ThrowOnError> {
+        return (options.client ?? this.client).patch<PatchV1YoutubeAccountsByAccountIdVideosByVideoIdResponses, PatchV1YoutubeAccountsByAccountIdVideosByVideoIdErrors, ThrowOnError>({
+            security: [{ name: 'x-access-key', type: 'apiKey' }],
+            url: '/v1/youtube/accounts/{accountId}/videos/{videoId}',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Get Google Business Profile location performance
+     *
+     * Location-level performance for a connected Google Business Profile over a trailing window. Returns website clicks, call clicks, direction requests, messages (conversations), bookings, and profile impressions split by Search/Maps and desktop/mobile. `metrics` keeps the unified shape (impressions total + clicks); `breakdown` has every metric; pass daily=true for a per-day time series. Google deprecated per-post Google Business analytics in 2024, so only location-level metrics are available. Costs 1 credit.
+     */
+    public getGoogleBusinessPerformance<ThrowOnError extends boolean = false>(options: Options<GetV1GooglebusinessPerformanceData, ThrowOnError>): RequestResult<GetV1GooglebusinessPerformanceResponses, GetV1GooglebusinessPerformanceErrors, ThrowOnError> {
+        return (options.client ?? this.client).get<GetV1GooglebusinessPerformanceResponses, GetV1GooglebusinessPerformanceErrors, ThrowOnError>({
+            security: [{ name: 'x-access-key', type: 'apiKey' }],
+            url: '/v1/googlebusiness/performance',
+            ...options
+        });
+    }
+    
+    /**
+     * Get Google Business Profile search keywords
+     *
+     * The search terms people used to find a connected Google Business Profile, with impression counts, over the requested number of completed months (the current month is not yet available from Google). Low-volume terms return a lower bound (isLowerBound=true) rather than an exact count. Sorted by impressions, highest first. Costs 1 credit.
+     */
+    public getGoogleBusinessSearchKeywords<ThrowOnError extends boolean = false>(options: Options<GetV1GooglebusinessSearchKeywordsData, ThrowOnError>): RequestResult<GetV1GooglebusinessSearchKeywordsResponses, GetV1GooglebusinessSearchKeywordsErrors, ThrowOnError> {
+        return (options.client ?? this.client).get<GetV1GooglebusinessSearchKeywordsResponses, GetV1GooglebusinessSearchKeywordsErrors, ThrowOnError>({
+            security: [{ name: 'x-access-key', type: 'apiKey' }],
+            url: '/v1/googlebusiness/search-keywords',
+            ...options
+        });
     }
     
     private _health?: Health;

@@ -42,7 +42,14 @@ export type TwitterConfigurations = {
         content: string;
         mediaItems?: Array<{
             type: 'image' | 'video' | 'gif' | 'document';
+            /**
+             * Publicly accessible URL for the media file. PostPeer or the platform provider must be able to fetch it without authentication.
+             */
             url: string;
+            /**
+             * Accessibility description for an image. Supported platforms forward it when publishing images; unsupported platforms and non-image media ignore it.
+             */
+            altText?: string;
             /**
              * Thumbnail image URL for Facebook videos and YouTube regular videos (not Shorts). YouTube accepts JPEG, PNG, or GIF, max 2 MB, min 640 px wide.
              */
@@ -81,7 +88,7 @@ export type YouTubeConfigurations = {
      */
     tags?: Array<string>;
     /**
-     * Who can see the video. Defaults to "public". Scheduled posts upload as private and flip to this value at publish time.
+     * Who can see the video. Defaults to "public". Scheduled posts remain queued in PostPeer and upload at the scheduled time using this visibility.
      */
     visibility?: 'public' | 'private' | 'unlisted';
     /**
@@ -97,7 +104,11 @@ export type YouTubeConfigurations = {
      */
     categoryId?: string;
     /**
-     * Auto-posted comment after the video goes live. Max 10,000 characters. For publishNow posts: posted immediately after upload. For scheduled posts: posted when the video becomes public.
+     * Playlist to add the uploaded video to. Retrieve available IDs from the YouTube playlists endpoint.
+     */
+    playlistId?: string;
+    /**
+     * Auto-posted comment after upload. Max 10,000 characters. For publishNow posts: posted immediately after upload. For scheduled posts: posted after the upload at the scheduled time.
      */
     firstComment?: string;
 };
@@ -255,13 +266,17 @@ export type BlueskyConfigurations = {
  */
 export type FacebookConfigurations = {
     /**
-     * Set to "story" to publish a Facebook Page Story with exactly one image or video. Omit for a feed post. Stories expire after 24 hours; captions, links, and custom thumbnails are ignored. published: false is not supported for Stories.
+     * Set to "reel" to publish exactly one video as a Facebook Page Reel, or "story" to publish exactly one image or video as a Story. Omit for a feed post. Stories expire after 24 hours; captions, links, and custom thumbnails are ignored. published: false is not supported for Stories.
      */
-    contentType?: 'story';
+    contentType?: 'reel' | 'story';
     /**
      * When provided on a text-only post, Facebook renders a link preview card from this URL's Open Graph tags. Ignored when mediaItems are attached.
      */
     link?: string;
+    /**
+     * Self-discloses that the uploaded video is AI-generated. Supported for Facebook Page feed videos, Reels, and video Stories; it is not applied to text, photo, or carousel posts.
+     */
+    isAiGenerated?: boolean;
     /**
      * When false, the post is created on the Page in unpublished/draft state — useful for staging or scheduling via Facebook's own composer. Defaults to true.
      */
@@ -277,9 +292,25 @@ export type FacebookConfigurations = {
  */
 export type InstagramConfigurations = {
     /**
+     * Numeric Facebook Page ID with location data. Feed posts, Reels and whole carousels only; not Stories.
+     */
+    locationId?: string;
+    /**
+     * Catalog audio for single-video Reels, requires Facebook Login. Volumes default to 100. Audio must remain available at publish time.
+     */
+    audioConfiguration?: {
+        audioId: string;
+        audioVolume?: number;
+        videoVolume?: number;
+    };
+    /**
      * Set to "story" to publish an Instagram Story. Omit for the existing behavior: images publish to Feed and videos publish as Reels.
      */
     contentType?: 'story';
+    /**
+     * Self-discloses that the post contains AI-generated images or video so Instagram can show its AI info label. Applies to feed posts, Reels, Stories, and carousel parents; it does not describe AI-written captions.
+     */
+    isAiGenerated?: boolean;
     /**
      * Reels-only. When true (default), the Reel also appears in the account's main feed grid. Set false to publish to Reels only.
      */
@@ -302,7 +333,7 @@ export type InstagramConfigurations = {
      */
     thumbOffset?: number;
     /**
-     * Reels-only. Sets the name shown for the Reel audio. Instagram does not allow selecting a track from its music library via the API, so the audio must already be in the video file; this only labels it.
+     * Reels-only. Sets the name shown for the Reel audio. This only labels audio already in the video file. Use audioConfiguration to attach catalog audio through Facebook Login.
      */
     audioName?: string;
     /**
@@ -385,7 +416,14 @@ export type PostPayload = {
      */
     mediaItems?: Array<{
         type: 'image' | 'video' | 'gif' | 'document';
+        /**
+         * Publicly accessible URL for the media file. PostPeer or the platform provider must be able to fetch it without authentication.
+         */
         url: string;
+        /**
+         * Accessibility description for an image. Supported platforms forward it when publishing images; unsupported platforms and non-image media ignore it.
+         */
+        altText?: string;
         /**
          * Thumbnail image URL for Facebook videos and YouTube regular videos (not Shorts). YouTube accepts JPEG, PNG, or GIF, max 2 MB, min 640 px wide.
          */
@@ -597,6 +635,167 @@ export type GetV1HealthAuthResponses = {
 };
 
 export type GetV1HealthAuthResponse = GetV1HealthAuthResponses[keyof GetV1HealthAuthResponses];
+
+export type GetV1ConnectInstagramSelectionByTokenData = {
+    body?: never;
+    path: {
+        token: string;
+    };
+    query?: never;
+    url: '/v1/connect/instagram/selection/{token}';
+};
+
+export type GetV1ConnectInstagramSelectionByTokenErrors = {
+    /**
+     * Default Response
+     */
+    404: {
+        error: string;
+    };
+};
+
+export type GetV1ConnectInstagramSelectionByTokenError = GetV1ConnectInstagramSelectionByTokenErrors[keyof GetV1ConnectInstagramSelectionByTokenErrors];
+
+export type GetV1ConnectInstagramSelectionByTokenResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        success: boolean;
+        platform: 'instagram';
+        expiresInSeconds: number;
+        accounts: Array<{
+            id: string;
+            type: 'page';
+            platformUserId: string;
+            username: string;
+            displayName: string;
+            imageUrl?: string;
+        }>;
+    };
+};
+
+export type GetV1ConnectInstagramSelectionByTokenResponse = GetV1ConnectInstagramSelectionByTokenResponses[keyof GetV1ConnectInstagramSelectionByTokenResponses];
+
+export type PostV1ConnectInstagramSelectionByTokenData = {
+    body: {
+        selectedAccountIds: [
+            string
+        ];
+    };
+    path: {
+        token: string;
+    };
+    query?: never;
+    url: '/v1/connect/instagram/selection/{token}';
+};
+
+export type PostV1ConnectInstagramSelectionByTokenErrors = {
+    /**
+     * Default Response
+     */
+    400: {
+        error: string;
+    };
+    /**
+     * Default Response
+     */
+    404: {
+        error: string;
+    };
+    /**
+     * Default Response
+     */
+    409: {
+        error: string;
+    };
+};
+
+export type PostV1ConnectInstagramSelectionByTokenError = PostV1ConnectInstagramSelectionByTokenErrors[keyof PostV1ConnectInstagramSelectionByTokenErrors];
+
+export type PostV1ConnectInstagramSelectionByTokenResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        success: boolean;
+        platform: 'instagram';
+        message: string;
+        redirectUri?: string;
+        integrations: Array<{
+            /**
+             * Use this as accountId when creating posts
+             */
+            id: string;
+            platform: 'twitter' | 'instagram' | 'youtube' | 'tiktok' | 'pinterest' | 'linkedin' | 'bluesky' | 'facebook' | 'threads' | 'googlebusiness';
+            /**
+             * The user ID on the platform, or null if not yet retrieved
+             */
+            platformUserId: string | null;
+            /**
+             * The public username or handle, including @ for handle-based platforms
+             */
+            username: string | null;
+            /**
+             * Human-readable display name of the connected account
+             */
+            displayName: string | null;
+            /**
+             * Public profile/page URL for the connected account, when it can be derived
+             */
+            profileUrl: string | null;
+            /**
+             * Profile image URL for the connected account, or null if unavailable
+             */
+            imageUrl: string | null;
+            /**
+             * Provider-specific public metadata for this connected account.
+             */
+            platformMetadata?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Profile this integration belongs to, or null if it was connected without a profile
+             */
+            profileId: string | null;
+            /**
+             * Name of the profile (social group) this integration belongs to, or null when it has no profile. Only populated on the list endpoint so clients can label the group without fetching the full profiles list.
+             */
+            profileName?: string | null;
+            /**
+             * The OAuth app (customer's own OAuth app) this integration was connected under, or null if postpeer's system app was used.
+             */
+            appId: string | null;
+            /**
+             * The OAuth app metadata for BYOK integrations, or null when postpeer system app was used.
+             */
+            app: {
+                id?: string;
+                name?: string;
+                imageUrl?: string | null;
+            } | null;
+            /**
+             * True when this integration was connected under the customer's own OAuth app (Bring Your Own Keys), i.e. appId is set. False when postpeer's system app is used.
+             */
+            byok: boolean;
+            /**
+             * Whether this integration can authenticate or needs OAuth reconnection
+             */
+            authStatus: 'active' | 'reconnect_required';
+            /**
+             * Stable reason reconnection is required, or null while active
+             */
+            authFailureReason: 'token_expired' | 'access_revoked' | 'security_invalidation' | 'refresh_rejected' | unknown;
+            /**
+             * Whether this account can read analytics/insights. null = not determined yet, true = readable, false = the account did not grant the insights permission (auth can still be active). Reconnect and approve the analytics permission to fix a false.
+             */
+            insightsReadable: boolean | null;
+            createdAt: string;
+        }>;
+    };
+};
+
+export type PostV1ConnectInstagramSelectionByTokenResponse = PostV1ConnectInstagramSelectionByTokenResponses[keyof PostV1ConnectInstagramSelectionByTokenResponses];
 
 export type GetV1ConnectLinkedinSelectionByTokenData = {
     body?: never;
@@ -904,12 +1103,174 @@ export type PostV1ConnectFacebookSelectionByTokenResponses = {
 
 export type PostV1ConnectFacebookSelectionByTokenResponse = PostV1ConnectFacebookSelectionByTokenResponses[keyof PostV1ConnectFacebookSelectionByTokenResponses];
 
+export type GetV1ConnectGooglebusinessSelectionByTokenData = {
+    body?: never;
+    path: {
+        token: string;
+    };
+    query?: never;
+    url: '/v1/connect/googlebusiness/selection/{token}';
+};
+
+export type GetV1ConnectGooglebusinessSelectionByTokenErrors = {
+    /**
+     * Default Response
+     */
+    404: {
+        error: string;
+    };
+};
+
+export type GetV1ConnectGooglebusinessSelectionByTokenError = GetV1ConnectGooglebusinessSelectionByTokenErrors[keyof GetV1ConnectGooglebusinessSelectionByTokenErrors];
+
+export type GetV1ConnectGooglebusinessSelectionByTokenResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        success: boolean;
+        platform: 'googlebusiness';
+        expiresInSeconds: number;
+        accounts: Array<{
+            id: string;
+            type: 'location';
+            platformUserId: string;
+            displayName: string | null;
+            username: string | null;
+            imageUrl: string | null;
+            secondaryLabel: string;
+        }>;
+    };
+};
+
+export type GetV1ConnectGooglebusinessSelectionByTokenResponse = GetV1ConnectGooglebusinessSelectionByTokenResponses[keyof GetV1ConnectGooglebusinessSelectionByTokenResponses];
+
+export type PostV1ConnectGooglebusinessSelectionByTokenData = {
+    body: {
+        selectedAccountIds: Array<string>;
+    };
+    path: {
+        token: string;
+    };
+    query?: never;
+    url: '/v1/connect/googlebusiness/selection/{token}';
+};
+
+export type PostV1ConnectGooglebusinessSelectionByTokenErrors = {
+    /**
+     * Default Response
+     */
+    400: {
+        error: string;
+    };
+    /**
+     * Default Response
+     */
+    404: {
+        error: string;
+    };
+};
+
+export type PostV1ConnectGooglebusinessSelectionByTokenError = PostV1ConnectGooglebusinessSelectionByTokenErrors[keyof PostV1ConnectGooglebusinessSelectionByTokenErrors];
+
+export type PostV1ConnectGooglebusinessSelectionByTokenResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        success: boolean;
+        platform: 'googlebusiness';
+        message: string;
+        redirectUri?: string;
+        integrations: Array<{
+            /**
+             * Use this as accountId when creating posts
+             */
+            id: string;
+            platform: 'twitter' | 'instagram' | 'youtube' | 'tiktok' | 'pinterest' | 'linkedin' | 'bluesky' | 'facebook' | 'threads' | 'googlebusiness';
+            /**
+             * The user ID on the platform, or null if not yet retrieved
+             */
+            platformUserId: string | null;
+            /**
+             * The public username or handle, including @ for handle-based platforms
+             */
+            username: string | null;
+            /**
+             * Human-readable display name of the connected account
+             */
+            displayName: string | null;
+            /**
+             * Public profile/page URL for the connected account, when it can be derived
+             */
+            profileUrl: string | null;
+            /**
+             * Profile image URL for the connected account, or null if unavailable
+             */
+            imageUrl: string | null;
+            /**
+             * Provider-specific public metadata for this connected account.
+             */
+            platformMetadata?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Profile this integration belongs to, or null if it was connected without a profile
+             */
+            profileId: string | null;
+            /**
+             * Name of the profile (social group) this integration belongs to, or null when it has no profile. Only populated on the list endpoint so clients can label the group without fetching the full profiles list.
+             */
+            profileName?: string | null;
+            /**
+             * The OAuth app (customer's own OAuth app) this integration was connected under, or null if postpeer's system app was used.
+             */
+            appId: string | null;
+            /**
+             * The OAuth app metadata for BYOK integrations, or null when postpeer system app was used.
+             */
+            app: {
+                id?: string;
+                name?: string;
+                imageUrl?: string | null;
+            } | null;
+            /**
+             * True when this integration was connected under the customer's own OAuth app (Bring Your Own Keys), i.e. appId is set. False when postpeer's system app is used.
+             */
+            byok: boolean;
+            /**
+             * Whether this integration can authenticate or needs OAuth reconnection
+             */
+            authStatus: 'active' | 'reconnect_required';
+            /**
+             * Stable reason reconnection is required, or null while active
+             */
+            authFailureReason: 'token_expired' | 'access_revoked' | 'security_invalidation' | 'refresh_rejected' | unknown;
+            /**
+             * Whether this account can read analytics/insights. null = not determined yet, true = readable, false = the account did not grant the insights permission (auth can still be active). Reconnect and approve the analytics permission to fix a false.
+             */
+            insightsReadable: boolean | null;
+            createdAt: string;
+        }>;
+    };
+};
+
+export type PostV1ConnectGooglebusinessSelectionByTokenResponse = PostV1ConnectGooglebusinessSelectionByTokenResponses[keyof PostV1ConnectGooglebusinessSelectionByTokenResponses];
+
 export type GetV1ConnectByPlatformData = {
     body?: never;
     path: {
         platform: 'twitter' | 'instagram' | 'youtube' | 'tiktok' | 'pinterest' | 'linkedin' | 'bluesky' | 'facebook' | 'threads' | 'googlebusiness';
     };
     query?: {
+        /**
+         * Instagram only. Facebook Login requires a linked Page; BYOK appId must reference a Facebook app.
+         */
+        loginMethod?: 'instagram_login' | 'facebook_login';
+        /**
+         * Instagram integration to reconnect. Account identity must match; existing posts are retained.
+         */
+        reconnectAccountId?: string;
         /**
          * Final URL to redirect to after the connection completes. In headless mode, this URL also receives selection status query parameters when customer-owned account selection is required.
          */
@@ -969,6 +1330,14 @@ export type PostV1ConnectBlueskyAuthData = {
     };
     path?: never;
     query?: {
+        /**
+         * Instagram only. Facebook Login requires a linked Page; BYOK appId must reference a Facebook app.
+         */
+        loginMethod?: 'instagram_login' | 'facebook_login';
+        /**
+         * Instagram integration to reconnect. Account identity must match; existing posts are retained.
+         */
+        reconnectAccountId?: string;
         /**
          * Final URL to redirect to after the connection completes. In headless mode, this URL also receives selection status query parameters when customer-owned account selection is required.
          */
@@ -2005,7 +2374,7 @@ export type GetV1NotificationsResponses = {
             id: string;
             channel: 'webhook' | 'email';
             profileId: string | null;
-            eventTypes: Array<'post.scheduled' | 'post.published' | 'post.partial' | 'post.failed'>;
+            eventTypes: Array<'post.scheduled' | 'post.published' | 'post.partial' | 'post.failed' | 'account.reauthorization_required' | 'account.disconnected'>;
             onlyScheduledPosts: boolean;
             enabled: boolean;
             webhook?: {
@@ -2032,7 +2401,7 @@ export type PostV1NotificationsData = {
     body: {
         channel: 'webhook' | 'email';
         profileId?: string | null;
-        eventTypes: Array<'post.scheduled' | 'post.published' | 'post.partial' | 'post.failed'>;
+        eventTypes: Array<'post.scheduled' | 'post.published' | 'post.partial' | 'post.failed' | 'account.reauthorization_required' | 'account.disconnected'>;
         /**
          * When true, deliver matching notifications only for posts that were scheduled.
          */
@@ -2075,7 +2444,7 @@ export type PostV1NotificationsResponses = {
             id: string;
             channel: 'webhook' | 'email';
             profileId: string | null;
-            eventTypes: Array<'post.scheduled' | 'post.published' | 'post.partial' | 'post.failed'>;
+            eventTypes: Array<'post.scheduled' | 'post.published' | 'post.partial' | 'post.failed' | 'account.reauthorization_required' | 'account.disconnected'>;
             onlyScheduledPosts: boolean;
             enabled: boolean;
             webhook?: {
@@ -2182,7 +2551,7 @@ export type GetV1NotificationsByIdResponses = {
             id: string;
             channel: 'webhook' | 'email';
             profileId: string | null;
-            eventTypes: Array<'post.scheduled' | 'post.published' | 'post.partial' | 'post.failed'>;
+            eventTypes: Array<'post.scheduled' | 'post.published' | 'post.partial' | 'post.failed' | 'account.reauthorization_required' | 'account.disconnected'>;
             onlyScheduledPosts: boolean;
             enabled: boolean;
             webhook?: {
@@ -2208,7 +2577,7 @@ export type GetV1NotificationsByIdResponse = GetV1NotificationsByIdResponses[key
 export type PatchV1NotificationsByIdData = {
     body: {
         profileId?: string | null;
-        eventTypes?: Array<'post.scheduled' | 'post.published' | 'post.partial' | 'post.failed'>;
+        eventTypes?: Array<'post.scheduled' | 'post.published' | 'post.partial' | 'post.failed' | 'account.reauthorization_required' | 'account.disconnected'>;
         /**
          * When true, deliver matching notifications only for posts that were scheduled.
          */
@@ -2263,7 +2632,7 @@ export type PatchV1NotificationsByIdResponses = {
             id: string;
             channel: 'webhook' | 'email';
             profileId: string | null;
-            eventTypes: Array<'post.scheduled' | 'post.published' | 'post.partial' | 'post.failed'>;
+            eventTypes: Array<'post.scheduled' | 'post.published' | 'post.partial' | 'post.failed' | 'account.reauthorization_required' | 'account.disconnected'>;
             onlyScheduledPosts: boolean;
             enabled: boolean;
             webhook?: {
@@ -2402,6 +2771,10 @@ export type GetV1PostsResponses = {
             mediaItems: Array<{
                 type: 'image' | 'video' | 'gif';
                 url: string;
+                /**
+                 * Accessibility description supplied for this image.
+                 */
+                altText?: string;
                 filename: string;
                 size: number;
                 mimeType: string;
@@ -2445,7 +2818,14 @@ export type PostV1PostsData = {
          */
         mediaItems?: Array<{
             type: 'image' | 'video' | 'gif' | 'document';
+            /**
+             * Publicly accessible URL for the media file. PostPeer or the platform provider must be able to fetch it without authentication.
+             */
             url: string;
+            /**
+             * Accessibility description for an image. Supported platforms forward it when publishing images; unsupported platforms and non-image media ignore it.
+             */
+            altText?: string;
             /**
              * Thumbnail image URL for Facebook videos and YouTube regular videos (not Shorts). YouTube accepts JPEG, PNG, or GIF, max 2 MB, min 640 px wide.
              */
@@ -2825,6 +3205,10 @@ export type GetV1PostsByPostIdResponses = {
             mediaItems: Array<{
                 type: 'image' | 'video' | 'gif';
                 url: string;
+                /**
+                 * Accessibility description supplied for this image.
+                 */
+                altText?: string;
                 filename: string;
                 size: number;
                 mimeType: string;
@@ -2928,6 +3312,10 @@ export type PostV1PostsSyncExternalData = {
          * Native platform post ID to locate.
          */
         postId?: string;
+        /**
+         * Return only YouTube videos with this visibility. Visibility filtering is currently supported for YouTube accounts.
+         */
+        visibility?: 'public' | 'private' | 'unlisted';
     };
     path?: never;
     query?: never;
@@ -2982,7 +3370,7 @@ export type PostV1PostsSyncExternalResponses = {
         success: true;
         synced: {
             /**
-             * Number of recent posts returned by the platform, capped at 50.
+             * Number of recent posts matching the request, capped at 50.
              */
             postsFound: number;
             /**
@@ -2990,7 +3378,7 @@ export type PostV1PostsSyncExternalResponses = {
              */
             postsSynced: number;
             /**
-             * True when a recent or currently-running account sync prevented another live platform fetch.
+             * Always false; retained for response compatibility.
              */
             skipped: boolean;
         };
@@ -3016,6 +3404,19 @@ export type PostV1PostsSyncExternalResponses = {
             publishedAt: string | null;
             mediaType: 'image' | 'video' | 'reel' | 'carousel';
             thumbnailUrl: string | null;
+            /**
+             * Platform-specific post data, matching the structure used by regular posts.
+             */
+            platformSpecificData: {
+                /**
+                 * YouTube video visibility, matching the regular post platformSpecificData structure.
+                 */
+                visibility?: 'public' | 'private' | 'unlisted';
+                [key: string]: unknown;
+            };
+            /**
+             * Live metrics returned by this sync request. Metrics are not persisted on the post.
+             */
             analytics: {
                 impressions: number | null;
                 reach: number | null;
@@ -3064,6 +3465,19 @@ export type PostV1PostsSyncExternalResponses = {
             publishedAt: string | null;
             mediaType: 'image' | 'video' | 'reel' | 'carousel';
             thumbnailUrl: string | null;
+            /**
+             * Platform-specific post data, matching the structure used by regular posts.
+             */
+            platformSpecificData: {
+                /**
+                 * YouTube video visibility, matching the regular post platformSpecificData structure.
+                 */
+                visibility?: 'public' | 'private' | 'unlisted';
+                [key: string]: unknown;
+            };
+            /**
+             * Live metrics returned by this sync request. Metrics are not persisted on the post.
+             */
             analytics: {
                 impressions: number | null;
                 reach: number | null;
@@ -3145,7 +3559,14 @@ export type GetV1PostsScheduledResponses = {
              */
             mediaItems?: Array<{
                 type: 'image' | 'video' | 'gif' | 'document';
+                /**
+                 * Publicly accessible URL for the media file. PostPeer or the platform provider must be able to fetch it without authentication.
+                 */
                 url: string;
+                /**
+                 * Accessibility description for an image. Supported platforms forward it when publishing images; unsupported platforms and non-image media ignore it.
+                 */
+                altText?: string;
                 /**
                  * Thumbnail image URL for Facebook videos and YouTube regular videos (not Shorts). YouTube accepts JPEG, PNG, or GIF, max 2 MB, min 640 px wide.
                  */
@@ -3270,7 +3691,14 @@ export type PutV1PostsScheduledByPostIdData = {
          */
         mediaItems?: Array<{
             type: 'image' | 'video' | 'gif' | 'document';
+            /**
+             * Publicly accessible URL for the media file. PostPeer or the platform provider must be able to fetch it without authentication.
+             */
             url: string;
+            /**
+             * Accessibility description for an image. Supported platforms forward it when publishing images; unsupported platforms and non-image media ignore it.
+             */
+            altText?: string;
             /**
              * Thumbnail image URL for Facebook videos and YouTube regular videos (not Shorts). YouTube accepts JPEG, PNG, or GIF, max 2 MB, min 640 px wide.
              */
@@ -3471,6 +3899,7 @@ export type PostV1MediaUploadData = {
     body: {
         filename: string;
         mimeType: string;
+        sizeBytes?: number;
     };
     path?: never;
     query?: never;
@@ -3482,6 +3911,13 @@ export type PostV1MediaUploadErrors = {
      * Default Response
      */
     400: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    413: {
         success: boolean;
         message: string;
     };
@@ -3503,6 +3939,42 @@ export type PostV1MediaUploadResponses = {
 };
 
 export type PostV1MediaUploadResponse = PostV1MediaUploadResponses[keyof PostV1MediaUploadResponses];
+
+export type DeleteV1MediaData = {
+    body: {
+        /**
+         * The media URL to delete (the `publicUrl` returned by /media/upload, or its CDN URL). Must belong to your project.
+         */
+        url: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/media/';
+};
+
+export type DeleteV1MediaErrors = {
+    /**
+     * Default Response
+     */
+    400: {
+        success: boolean;
+        message: string;
+    };
+};
+
+export type DeleteV1MediaError = DeleteV1MediaErrors[keyof DeleteV1MediaErrors];
+
+export type DeleteV1MediaResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        success: boolean;
+        freedBytes: number;
+    };
+};
+
+export type DeleteV1MediaResponse = DeleteV1MediaResponses[keyof DeleteV1MediaResponses];
 
 export type GetV1AnalyticsInstagramFollowerStatsData = {
     body?: never;
@@ -3528,6 +4000,13 @@ export type GetV1AnalyticsInstagramFollowerStatsErrors = {
      * Default Response
      */
     402: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    403: {
         success: boolean;
         message: string;
     };
@@ -3566,6 +4045,69 @@ export type GetV1AnalyticsInstagramFollowerStatsResponses = {
 };
 
 export type GetV1AnalyticsInstagramFollowerStatsResponse = GetV1AnalyticsInstagramFollowerStatsResponses[keyof GetV1AnalyticsInstagramFollowerStatsResponses];
+
+export type GetV1AnalyticsFollowersData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Platform to read followers for. LinkedIn returns a count for company pages only.
+         */
+        platform: 'facebook' | 'instagram' | 'linkedin' | 'youtube' | 'pinterest' | 'bluesky';
+        /**
+         * Integration ID of the connected account.
+         */
+        accountId: string;
+    };
+    url: '/v1/analytics/followers';
+};
+
+export type GetV1AnalyticsFollowersErrors = {
+    /**
+     * Default Response
+     */
+    400: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    402: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    404: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    502: {
+        success: boolean;
+        message: string;
+    };
+};
+
+export type GetV1AnalyticsFollowersError = GetV1AnalyticsFollowersErrors[keyof GetV1AnalyticsFollowersErrors];
+
+export type GetV1AnalyticsFollowersResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        success: boolean;
+        platform: string;
+        accountId: string;
+        followers: number | null;
+    };
+};
+
+export type GetV1AnalyticsFollowersResponse = GetV1AnalyticsFollowersResponses[keyof GetV1AnalyticsFollowersResponses];
 
 export type GetV1AnalyticsInstagramAccountInsightsData = {
     body?: never;
@@ -3782,11 +4324,11 @@ export type GetV1AnalyticsData = {
         postId?: string;
         platform?: Platform;
         /**
-         * Integration ID. Required for native platform post ID lookups and source=platform.
+         * Integration ID. Required for list requests and source=platform single-post requests.
          */
         accountId?: string;
         /**
-         * Where the result came from. "postpeer" = stored in PostPeer, including synced external posts. "platform" = fetched live without requiring a stored record.
+         * Selects lookup mode for a single post. "platform" requires postId and accountId. List requests always fetch live metrics for stored post metadata and require accountId.
          */
         source?: 'postpeer' | 'platform';
         /**
@@ -3807,7 +4349,7 @@ export type GetV1AnalyticsData = {
          */
         limit?: number;
         /**
-         * Page number
+         * Page number for account-scoped stored post metadata. Metrics are fetched live for each returned page.
          */
         page?: number;
     };
@@ -3832,7 +4374,21 @@ export type GetV1AnalyticsErrors = {
     /**
      * Default Response
      */
+    403: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
     404: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    504: {
         success: boolean;
         message: string;
     };
@@ -3848,7 +4404,7 @@ export type GetV1AnalyticsResponses = {
         success: boolean;
         post: {
             /**
-             * Where the result came from. "postpeer" = stored in PostPeer, including synced external posts. "platform" = fetched live without requiring a stored record.
+             * Selects lookup mode for a single post. "platform" requires postId and accountId. List requests always fetch live metrics for stored post metadata and require accountId.
              */
             source: 'postpeer' | 'platform';
             /**
@@ -3943,7 +4499,7 @@ export type GetV1AnalyticsResponses = {
         limit: number;
         posts: Array<{
             /**
-             * Where the result came from. "postpeer" = stored in PostPeer, including synced external posts. "platform" = fetched live without requiring a stored record.
+             * Selects lookup mode for a single post. "platform" requires postId and accountId. List requests always fetch live metrics for stored post metadata and require accountId.
              */
             source: 'postpeer' | 'platform';
             /**
@@ -4040,7 +4596,7 @@ export type GetV1CommentsData = {
         /**
          * Platform to fetch comments from.
          */
-        platform: 'facebook' | 'instagram' | 'threads' | 'linkedin';
+        platform: 'facebook' | 'instagram' | 'threads' | 'linkedin' | 'youtube' | 'twitter';
         /**
          * Integration ID of the connected account.
          */
@@ -4073,6 +4629,13 @@ export type GetV1CommentsErrors = {
      * Default Response
      */
     401: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    402: {
         success: boolean;
         message: string;
     };
@@ -4152,7 +4715,7 @@ export type PostV1CommentsData = {
         /**
          * Platform to post the comment on.
          */
-        platform: 'facebook' | 'instagram' | 'threads' | 'linkedin';
+        platform: 'facebook' | 'instagram' | 'threads' | 'linkedin' | 'youtube' | 'twitter';
         /**
          * Integration ID.
          */
@@ -4187,6 +4750,13 @@ export type PostV1CommentsErrors = {
      * Default Response
      */
     402: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    403: {
         success: boolean;
         message: string;
     };
@@ -4232,7 +4802,7 @@ export type DeleteV1CommentsByCommentIdData = {
         commentId: string;
     };
     query: {
-        platform: 'facebook' | 'instagram' | 'threads' | 'linkedin';
+        platform: 'facebook' | 'instagram' | 'threads' | 'linkedin' | 'youtube' | 'twitter';
         /**
          * Integration ID.
          */
@@ -4252,7 +4822,35 @@ export type DeleteV1CommentsByCommentIdErrors = {
     /**
      * Default Response
      */
+    401: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    402: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    403: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
     404: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    429: {
         success: boolean;
         message: string;
     };
@@ -4280,7 +4878,7 @@ export type DeleteV1CommentsByCommentIdResponse = DeleteV1CommentsByCommentIdRes
 
 export type PatchV1CommentsByCommentIdData = {
     body: {
-        platform: 'facebook' | 'instagram' | 'threads' | 'linkedin';
+        platform: 'facebook' | 'instagram' | 'threads' | 'linkedin' | 'youtube' | 'twitter';
         /**
          * Integration ID.
          */
@@ -4311,7 +4909,35 @@ export type PatchV1CommentsByCommentIdErrors = {
     /**
      * Default Response
      */
+    401: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    402: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    403: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
     404: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    429: {
         success: boolean;
         message: string;
     };
@@ -4337,6 +4963,273 @@ export type PatchV1CommentsByCommentIdResponses = {
 
 export type PatchV1CommentsByCommentIdResponse = PatchV1CommentsByCommentIdResponses[keyof PatchV1CommentsByCommentIdResponses];
 
+export type GetV1ReviewsData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Platform the review lives on. Only `googlebusiness` today.
+         */
+        platform: 'googlebusiness';
+        /**
+         * Integration ID of the connected Google Business Profile location.
+         */
+        accountId: string;
+        limit?: number;
+        /**
+         * Pagination cursor from a prior response.
+         */
+        after?: string;
+    };
+    url: '/v1/reviews/';
+};
+
+export type GetV1ReviewsErrors = {
+    /**
+     * Default Response
+     */
+    400: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    401: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    403: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    404: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    429: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    502: {
+        success: boolean;
+        message: string;
+    };
+};
+
+export type GetV1ReviewsError = GetV1ReviewsErrors[keyof GetV1ReviewsErrors];
+
+export type GetV1ReviewsResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        success: boolean;
+        reviews: Array<{
+            id: string;
+            /**
+             * Star rating 1-5, or null if unspecified.
+             */
+            rating: number | null;
+            text: string | null;
+            reviewer: {
+                name: string | null;
+                photoUrl: string | null;
+            };
+            createdAt: string | null;
+            updatedAt: string | null;
+            reply: {
+                text: string | null;
+                updatedAt: string | null;
+            } | unknown;
+        }>;
+        averageRating: number | null;
+        totalReviewCount: number | null;
+        nextCursor: string | null;
+    };
+};
+
+export type GetV1ReviewsResponse = GetV1ReviewsResponses[keyof GetV1ReviewsResponses];
+
+export type PostV1ReviewsReplyData = {
+    body: {
+        /**
+         * Platform the review lives on. Only `googlebusiness` today.
+         */
+        platform: 'googlebusiness';
+        /**
+         * Integration ID of the Google Business Profile location.
+         */
+        accountId: string;
+        /**
+         * The review to reply to.
+         */
+        reviewId: string;
+        /**
+         * The owner reply text. Replaces any existing reply.
+         */
+        text: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/reviews/reply';
+};
+
+export type PostV1ReviewsReplyErrors = {
+    /**
+     * Default Response
+     */
+    400: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    401: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    402: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    403: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    404: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    429: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    502: {
+        success: boolean;
+        message: string;
+    };
+};
+
+export type PostV1ReviewsReplyError = PostV1ReviewsReplyErrors[keyof PostV1ReviewsReplyErrors];
+
+export type PostV1ReviewsReplyResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        success: boolean;
+        reply: {
+            text: string | null;
+            updatedAt: string | null;
+        };
+    };
+};
+
+export type PostV1ReviewsReplyResponse = PostV1ReviewsReplyResponses[keyof PostV1ReviewsReplyResponses];
+
+export type DeleteV1ReviewsByReviewIdReplyData = {
+    body?: never;
+    path: {
+        reviewId: string;
+    };
+    query: {
+        /**
+         * Platform the review lives on. Only `googlebusiness` today.
+         */
+        platform: 'googlebusiness';
+        accountId: string;
+    };
+    url: '/v1/reviews/{reviewId}/reply';
+};
+
+export type DeleteV1ReviewsByReviewIdReplyErrors = {
+    /**
+     * Default Response
+     */
+    400: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    401: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    403: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    404: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    429: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    502: {
+        success: boolean;
+        message: string;
+    };
+};
+
+export type DeleteV1ReviewsByReviewIdReplyError = DeleteV1ReviewsByReviewIdReplyErrors[keyof DeleteV1ReviewsByReviewIdReplyErrors];
+
+export type DeleteV1ReviewsByReviewIdReplyResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        success: boolean;
+        message: string;
+    };
+};
+
+export type DeleteV1ReviewsByReviewIdReplyResponse = DeleteV1ReviewsByReviewIdReplyResponses[keyof DeleteV1ReviewsByReviewIdReplyResponses];
+
 export type GetV1MessagesData = {
     body?: never;
     path?: never;
@@ -4344,7 +5237,7 @@ export type GetV1MessagesData = {
         /**
          * Platform to fetch conversations from.
          */
-        platform: 'instagram';
+        platform: 'instagram' | 'twitter';
         /**
          * Integration ID of the connected account.
          */
@@ -4366,6 +5259,20 @@ export type GetV1MessagesErrors = {
      * Default Response
      */
     400: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    402: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    403: {
         success: boolean;
         message: string;
     };
@@ -4443,7 +5350,7 @@ export type GetV1MessagesResponse = GetV1MessagesResponses[keyof GetV1MessagesRe
 
 export type PostV1MessagesData = {
     body: {
-        platform: 'instagram';
+        platform: 'instagram' | 'twitter';
         /**
          * Integration ID.
          */
@@ -4474,6 +5381,13 @@ export type PostV1MessagesErrors = {
      * Default Response
      */
     402: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    403: {
         success: boolean;
         message: string;
     };
@@ -4519,7 +5433,7 @@ export type GetV1MessagesByConversationIdData = {
         conversationId: string;
     };
     query: {
-        platform: 'instagram';
+        platform: 'instagram' | 'twitter';
         /**
          * Integration ID.
          */
@@ -4535,6 +5449,20 @@ export type GetV1MessagesByConversationIdErrors = {
      * Default Response
      */
     400: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    402: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    403: {
         success: boolean;
         message: string;
     };
@@ -4594,6 +5522,13 @@ export type GetV1CommentAutomationsErrors = {
      * Default Response
      */
     400: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    403: {
         success: boolean;
         message: string;
     };
@@ -4665,6 +5600,13 @@ export type PostV1CommentAutomationsErrors = {
      * Default Response
      */
     400: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    403: {
         success: boolean;
         message: string;
     };
@@ -4747,6 +5689,13 @@ export type GetV1CommentAutomationsPostsErrors = {
     /**
      * Default Response
      */
+    403: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
     404: {
         success: boolean;
         message: string;
@@ -4802,6 +5751,13 @@ export type DeleteV1CommentAutomationsByIdErrors = {
     /**
      * Default Response
      */
+    403: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
     404: {
         success: boolean;
         message: string;
@@ -4846,6 +5802,13 @@ export type PatchV1CommentAutomationsByIdErrors = {
      * Default Response
      */
     400: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    403: {
         success: boolean;
         message: string;
     };
@@ -4918,6 +5881,13 @@ export type GetV1CommentAutomationsByIdLogsErrors = {
      * Default Response
      */
     400: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    403: {
         success: boolean;
         message: string;
     };
@@ -5087,6 +6057,63 @@ export type GetV1UsageResponses = {
 };
 
 export type GetV1UsageResponse = GetV1UsageResponses[keyof GetV1UsageResponses];
+
+export type GetV1InstagramAudioData = {
+    body?: never;
+    path?: never;
+    query: {
+        accountId: string;
+        audioId?: string;
+        audioType?: 'music' | 'original_sound';
+        q?: string;
+    };
+    url: '/v1/instagram/audio';
+};
+
+export type GetV1InstagramAudioErrors = {
+    /**
+     * Default Response
+     */
+    400: {
+        error: string;
+        code?: string;
+    };
+    /**
+     * Default Response
+     */
+    404: {
+        error: string;
+        code?: string;
+    };
+    /**
+     * Default Response
+     */
+    502: {
+        error: string;
+        code?: string;
+    };
+};
+
+export type GetV1InstagramAudioError = GetV1InstagramAudioErrors[keyof GetV1InstagramAudioErrors];
+
+export type GetV1InstagramAudioResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        audio: Array<{
+            audioId: string;
+            title: string;
+            audioType: string;
+            displayArtist: string | unknown;
+            durationInMs: number | unknown;
+            downloadUrl: string | unknown;
+            onPlatformAudioPreviewLink: string | unknown;
+        }>;
+    };
+};
+
+export type GetV1InstagramAudioResponse = GetV1InstagramAudioResponses[keyof GetV1InstagramAudioResponses];
 
 export type GetV1PinterestBoardsData = {
     body?: never;
@@ -5265,6 +6292,385 @@ export type GetV1LinkedinOrganizationLookupResponses = {
 };
 
 export type GetV1LinkedinOrganizationLookupResponse = GetV1LinkedinOrganizationLookupResponses[keyof GetV1LinkedinOrganizationLookupResponses];
+
+export type GetV1YoutubeAccountsByAccountIdPlaylistsData = {
+    body?: never;
+    path: {
+        /**
+         * PostPeer integration ID of the connected YouTube channel.
+         */
+        accountId: string;
+    };
+    query?: never;
+    url: '/v1/youtube/accounts/{accountId}/playlists';
+};
+
+export type GetV1YoutubeAccountsByAccountIdPlaylistsErrors = {
+    /**
+     * Default Response
+     */
+    404: {
+        error: string;
+    };
+    /**
+     * Default Response
+     */
+    502: {
+        error: string;
+    };
+};
+
+export type GetV1YoutubeAccountsByAccountIdPlaylistsError = GetV1YoutubeAccountsByAccountIdPlaylistsErrors[keyof GetV1YoutubeAccountsByAccountIdPlaylistsErrors];
+
+export type GetV1YoutubeAccountsByAccountIdPlaylistsResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        success: boolean;
+        playlists: Array<{
+            id: string;
+            title: string;
+            description: string;
+            privacy: 'public' | 'private' | 'unlisted';
+            itemCount: number;
+            thumbnailUrl: string | null;
+        }>;
+    };
+};
+
+export type GetV1YoutubeAccountsByAccountIdPlaylistsResponse = GetV1YoutubeAccountsByAccountIdPlaylistsResponses[keyof GetV1YoutubeAccountsByAccountIdPlaylistsResponses];
+
+export type GetV1YoutubeAccountsByAccountIdVideosByVideoIdData = {
+    body?: never;
+    path: {
+        /**
+         * PostPeer integration ID of the connected YouTube channel.
+         */
+        accountId: string;
+        /**
+         * YouTube video ID.
+         */
+        videoId: string;
+    };
+    query?: never;
+    url: '/v1/youtube/accounts/{accountId}/videos/{videoId}';
+};
+
+export type GetV1YoutubeAccountsByAccountIdVideosByVideoIdErrors = {
+    /**
+     * Default Response
+     */
+    404: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    502: {
+        success: boolean;
+        message: string;
+    };
+};
+
+export type GetV1YoutubeAccountsByAccountIdVideosByVideoIdError = GetV1YoutubeAccountsByAccountIdVideosByVideoIdErrors[keyof GetV1YoutubeAccountsByAccountIdVideosByVideoIdErrors];
+
+export type GetV1YoutubeAccountsByAccountIdVideosByVideoIdResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        success: boolean;
+        accountId: string;
+        platform: 'youtube';
+        video: {
+            videoId: string;
+            channelId: string;
+            title: string;
+            description: string;
+            tags: Array<string>;
+            categoryId: string;
+            privacyStatus: 'public' | 'private' | 'unlisted';
+            madeForKids: boolean;
+            containsSyntheticMedia: boolean;
+        };
+    };
+};
+
+export type GetV1YoutubeAccountsByAccountIdVideosByVideoIdResponse = GetV1YoutubeAccountsByAccountIdVideosByVideoIdResponses[keyof GetV1YoutubeAccountsByAccountIdVideosByVideoIdResponses];
+
+export type PatchV1YoutubeAccountsByAccountIdVideosByVideoIdData = {
+    body: {
+        title?: string;
+        description?: string;
+        tags?: Array<string>;
+        categoryId?: string;
+        privacyStatus?: 'public' | 'private' | 'unlisted';
+        thumbnailUrl?: string;
+        madeForKids?: boolean;
+        containsSyntheticMedia?: boolean;
+        playlistId?: string;
+    };
+    path: {
+        /**
+         * PostPeer integration ID of the connected YouTube channel.
+         */
+        accountId: string;
+        /**
+         * YouTube video ID.
+         */
+        videoId: string;
+    };
+    query?: never;
+    url: '/v1/youtube/accounts/{accountId}/videos/{videoId}';
+};
+
+export type PatchV1YoutubeAccountsByAccountIdVideosByVideoIdErrors = {
+    /**
+     * Default Response
+     */
+    400: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    403: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    404: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    502: {
+        success: boolean;
+        message: string;
+    };
+};
+
+export type PatchV1YoutubeAccountsByAccountIdVideosByVideoIdError = PatchV1YoutubeAccountsByAccountIdVideosByVideoIdErrors[keyof PatchV1YoutubeAccountsByAccountIdVideosByVideoIdErrors];
+
+export type PatchV1YoutubeAccountsByAccountIdVideosByVideoIdResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        success: boolean;
+        message: string;
+        videoId: string;
+        updatedFields: Array<string>;
+        warnings?: Array<string>;
+    };
+};
+
+export type PatchV1YoutubeAccountsByAccountIdVideosByVideoIdResponse = PatchV1YoutubeAccountsByAccountIdVideosByVideoIdResponses[keyof PatchV1YoutubeAccountsByAccountIdVideosByVideoIdResponses];
+
+export type GetV1GooglebusinessPerformanceData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Integration ID of the connected Google Business Profile location.
+         */
+        accountId: string;
+        /**
+         * Trailing window in days (default 28).
+         */
+        days?: number;
+        /**
+         * Include a per-day time series in `daily`.
+         */
+        daily?: boolean;
+    };
+    url: '/v1/googlebusiness/performance';
+};
+
+export type GetV1GooglebusinessPerformanceErrors = {
+    /**
+     * Default Response
+     */
+    400: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    401: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    402: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    404: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    502: {
+        success: boolean;
+        message: string;
+    };
+};
+
+export type GetV1GooglebusinessPerformanceError = GetV1GooglebusinessPerformanceErrors[keyof GetV1GooglebusinessPerformanceErrors];
+
+export type GetV1GooglebusinessPerformanceResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        success: boolean;
+        days: number;
+        metrics: {
+            impressions: number | null;
+            reach: number | null;
+            likes: number | null;
+            comments: number | null;
+            shares: number | null;
+            saves: number | null;
+            clicks: number | null;
+            views: number | null;
+            /**
+             * Engagement rate (0-1). null when the platform does not report engagement.
+             */
+            engagementRate: number | null;
+            /**
+             * Instagram Reels only. Average watch time per view, in seconds. null for other media/platforms.
+             */
+            avgWatchTime?: number | null;
+            /**
+             * Instagram Reels only. Total watch time in seconds, including replays. Meta flags this metric as in development, so it may be null.
+             */
+            totalWatchTime?: number | null;
+            /**
+             * Instagram Reels only. Reels skip rate as reported by Meta (reels_skip_rate, added Dec 2025) — the share of views that skipped past the reel. null for other media/platforms or when Meta has no value yet.
+             */
+            skipRate?: number | null;
+        };
+        breakdown: {
+            websiteClicks: number;
+            callClicks: number;
+            directionRequests: number;
+            conversations: number;
+            bookings: number;
+            impressions: {
+                desktopSearch: number;
+                mobileSearch: number;
+                desktopMaps: number;
+                mobileMaps: number;
+                total: number;
+            };
+        };
+        daily: Array<{
+            date: string;
+            websiteClicks: number;
+            callClicks: number;
+            directionRequests: number;
+            conversations: number;
+            bookings: number;
+            impressionsDesktopSearch: number;
+            impressionsMobileSearch: number;
+            impressionsDesktopMaps: number;
+            impressionsMobileMaps: number;
+        }> | unknown;
+    };
+};
+
+export type GetV1GooglebusinessPerformanceResponse = GetV1GooglebusinessPerformanceResponses[keyof GetV1GooglebusinessPerformanceResponses];
+
+export type GetV1GooglebusinessSearchKeywordsData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Integration ID of the connected Google Business Profile location.
+         */
+        accountId: string;
+        /**
+         * Number of completed months to include (default 1).
+         */
+        months?: number;
+    };
+    url: '/v1/googlebusiness/search-keywords';
+};
+
+export type GetV1GooglebusinessSearchKeywordsErrors = {
+    /**
+     * Default Response
+     */
+    400: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    401: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    402: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    404: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    502: {
+        success: boolean;
+        message: string;
+    };
+};
+
+export type GetV1GooglebusinessSearchKeywordsError = GetV1GooglebusinessSearchKeywordsErrors[keyof GetV1GooglebusinessSearchKeywordsErrors];
+
+export type GetV1GooglebusinessSearchKeywordsResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        success: boolean;
+        startMonth: string;
+        endMonth: string;
+        keywords: Array<{
+            keyword: string;
+            impressions: number;
+            isLowerBound: boolean;
+        }>;
+    };
+};
+
+export type GetV1GooglebusinessSearchKeywordsResponse = GetV1GooglebusinessSearchKeywordsResponses[keyof GetV1GooglebusinessSearchKeywordsResponses];
 
 export type PostV1AiWriteData = {
     body: {
