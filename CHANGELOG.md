@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.0
+
+- Added `client.posts.editPublished()` to edit text on one published Facebook, LinkedIn, Google Business Profile, or eligible X post while keeping its media.
+- Added filtering posts by `accountId`, post titles in list and detail responses, and `refundStatus` when canceling scheduled posts.
+- Added Instagram Unified Login, Facebook feed location tags, and optional opening messages with a button for comment automations.
+- TypeScript upgrade note — handle `null` for analytics `mediaType` and the new `awaiting_reply` status in comment automation logs. Response fixtures may need the new required fields.
+
 ## 0.9.1
 
 - Added headless account-selection flows for Instagram and Google Business Profile.

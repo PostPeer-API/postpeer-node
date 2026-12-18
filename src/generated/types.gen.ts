@@ -270,6 +270,10 @@ export type FacebookConfigurations = {
      */
     contentType?: 'reel' | 'story';
     /**
+     * Numeric Facebook Page ID of the place to tag on a text, link, photo or multi-photo feed post. Unsupported for videos, Reels and Stories.
+     */
+    locationId?: string;
+    /**
      * When provided on a text-only post, Facebook renders a link preview card from this URL's Open Graph tags. Ignored when mediaItems are attached.
      */
     link?: string;
@@ -1264,9 +1268,9 @@ export type GetV1ConnectByPlatformData = {
     };
     query?: {
         /**
-         * Instagram only. Facebook Login requires a linked Page; BYOK appId must reference a Facebook app.
+         * Instagram only. Facebook Login requires a linked Page. Unified Login uses the PostPeer app and a Meta business portfolio.
          */
-        loginMethod?: 'instagram_login' | 'facebook_login';
+        loginMethod?: 'instagram_login' | 'facebook_login' | 'unified_login';
         /**
          * Instagram integration to reconnect. Account identity must match; existing posts are retained.
          */
@@ -1331,9 +1335,9 @@ export type PostV1ConnectBlueskyAuthData = {
     path?: never;
     query?: {
         /**
-         * Instagram only. Facebook Login requires a linked Page; BYOK appId must reference a Facebook app.
+         * Instagram only. Facebook Login requires a linked Page. Unified Login uses the PostPeer app and a Meta business portfolio.
          */
-        loginMethod?: 'instagram_login' | 'facebook_login';
+        loginMethod?: 'instagram_login' | 'facebook_login' | 'unified_login';
         /**
          * Instagram integration to reconnect. Account identity must match; existing posts are retained.
          */
@@ -2690,6 +2694,10 @@ export type GetV1PostsData = {
          */
         platform?: Array<'twitter' | 'instagram' | 'youtube' | 'tiktok' | 'pinterest' | 'linkedin' | 'bluesky' | 'facebook' | 'threads' | 'googlebusiness'>;
         /**
+         * Filter to posts targeting this connected account. Use the integration ID from list integrations.
+         */
+        accountId?: string;
+        /**
          * Filter to posts targeting an integration bound to this profile. Pass "null" (literal string) to filter to posts whose integrations have no profile.
          */
         profileId?: string;
@@ -2761,6 +2769,10 @@ export type GetV1PostsResponses = {
                 thumbnailUrl: string | null;
                 lastSyncedAt: string;
             };
+            /**
+             * Post title. For external YouTube posts, this is the video title.
+             */
+            title: string;
             content: string;
             status: 'draft' | 'pending' | 'scheduled' | 'publishing' | 'published' | 'failed' | 'partial';
             /**
@@ -3195,6 +3207,10 @@ export type GetV1PostsByPostIdResponses = {
                 thumbnailUrl: string | null;
                 lastSyncedAt: string;
             };
+            /**
+             * Post title. For external YouTube posts, this is the video title.
+             */
+            title: string;
             content: string;
             status: 'draft' | 'pending' | 'scheduled' | 'publishing' | 'published' | 'failed' | 'partial';
             /**
@@ -3294,6 +3310,90 @@ export type PutV1PostsByPostIdResponses = {
 };
 
 export type PutV1PostsByPostIdResponse = PutV1PostsByPostIdResponses[keyof PutV1PostsByPostIdResponses];
+
+export type PostV1PostsByPostIdEditData = {
+    body: {
+        platform: 'twitter' | 'facebook' | 'linkedin' | 'googlebusiness';
+        /**
+         * Required only when the post has multiple copies on the same platform.
+         */
+        accountId?: string;
+        /**
+         * Replacement text. Existing media and platform metadata are unchanged.
+         */
+        content: string;
+    };
+    path: {
+        /**
+         * Post identifier
+         */
+        postId: string;
+    };
+    query?: never;
+    url: '/v1/posts/{postId}/edit';
+};
+
+export type PostV1PostsByPostIdEditErrors = {
+    /**
+     * Default Response
+     */
+    400: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    402: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    404: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    409: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    500: {
+        success: boolean;
+        message: string;
+    };
+};
+
+export type PostV1PostsByPostIdEditError = PostV1PostsByPostIdEditErrors[keyof PostV1PostsByPostIdEditErrors];
+
+export type PostV1PostsByPostIdEditResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        success: true;
+        platform: 'twitter' | 'facebook' | 'linkedin' | 'googlebusiness';
+        accountId: string;
+        content: string;
+        /**
+         * Platform post ID after the edit.
+         */
+        id: string;
+        url?: string;
+        creditsCharged: number;
+        message: string;
+        warning?: string;
+    };
+};
+
+export type PostV1PostsByPostIdEditResponse = PostV1PostsByPostIdEditResponses[keyof PostV1PostsByPostIdEditResponses];
 
 export type PostV1PostsSyncExternalData = {
     /**
@@ -3618,6 +3718,7 @@ export type DeleteV1PostsScheduledByPostIdResponses = {
     200: {
         success: boolean;
         message: string;
+        refundStatus: 'processing' | 'refunded' | 'needs_review';
     };
 };
 
@@ -4420,7 +4521,7 @@ export type GetV1AnalyticsResponses = {
             /**
              * Normalized media type when the platform exposes it.
              */
-            mediaType?: 'image' | 'video' | 'reel' | 'carousel';
+            mediaType?: 'image' | 'video' | 'reel' | 'carousel' | null;
             /**
              * Post thumbnail or representative media URL, if available.
              */
@@ -4515,7 +4616,7 @@ export type GetV1AnalyticsResponses = {
             /**
              * Normalized media type when the platform exposes it.
              */
-            mediaType?: 'image' | 'video' | 'reel' | 'carousel';
+            mediaType?: 'image' | 'video' | 'reel' | 'carousel' | null;
             /**
              * Post thumbnail or representative media URL, if available.
              */
@@ -5560,6 +5661,16 @@ export type GetV1CommentAutomationsResponses = {
             actions: {
                 publicReplies: Array<string>;
                 dmMessage: string;
+                opener: {
+                    /**
+                     * The opener text shown above the button, e.g. "Tap below and I'll send the link".
+                     */
+                    message: string;
+                    /**
+                     * The button label the commenter taps, e.g. "Send me the link". Instagram caps this at 20 characters.
+                     */
+                    buttonLabel: string;
+                } | null;
             };
             stats: {
                 triggered: number;
@@ -5589,6 +5700,16 @@ export type PostV1CommentAutomationsData = {
         excludeKeywords?: Array<string>;
         publicReplies: Array<string>;
         dmMessage: string;
+        opener?: {
+            /**
+             * The opener text shown above the button, e.g. "Tap below and I'll send the link".
+             */
+            message: string;
+            /**
+             * The button label the commenter taps, e.g. "Send me the link". Instagram caps this at 20 characters.
+             */
+            buttonLabel: string;
+        } | null;
     };
     path?: never;
     query?: never;
@@ -5652,6 +5773,16 @@ export type PostV1CommentAutomationsResponses = {
             actions: {
                 publicReplies: Array<string>;
                 dmMessage: string;
+                opener: {
+                    /**
+                     * The opener text shown above the button, e.g. "Tap below and I'll send the link".
+                     */
+                    message: string;
+                    /**
+                     * The button label the commenter taps, e.g. "Send me the link". Instagram caps this at 20 characters.
+                     */
+                    buttonLabel: string;
+                } | null;
             };
             stats: {
                 triggered: number;
@@ -5721,7 +5852,7 @@ export type GetV1CommentAutomationsPostsResponses = {
         posts: Array<{
             id: string;
             caption: string | unknown;
-            mediaType: string | unknown;
+            mediaType: string | null;
             permalink: string | unknown;
             previewUrl: string | unknown;
             timestamp: string | unknown;
@@ -5789,6 +5920,16 @@ export type PatchV1CommentAutomationsByIdData = {
         excludeKeywords?: Array<string>;
         publicReplies?: Array<string>;
         dmMessage?: string;
+        opener?: {
+            /**
+             * The opener text shown above the button, e.g. "Tap below and I'll send the link".
+             */
+            message: string;
+            /**
+             * The button label the commenter taps, e.g. "Send me the link". Instagram caps this at 20 characters.
+             */
+            buttonLabel: string;
+        } | null;
     };
     path: {
         id: string;
@@ -5816,6 +5957,13 @@ export type PatchV1CommentAutomationsByIdErrors = {
      * Default Response
      */
     404: {
+        success: boolean;
+        message: string;
+    };
+    /**
+     * Default Response
+     */
+    424: {
         success: boolean;
         message: string;
     };
@@ -5847,6 +5995,16 @@ export type PatchV1CommentAutomationsByIdResponses = {
             actions: {
                 publicReplies: Array<string>;
                 dmMessage: string;
+                opener: {
+                    /**
+                     * The opener text shown above the button, e.g. "Tap below and I'll send the link".
+                     */
+                    message: string;
+                    /**
+                     * The button label the commenter taps, e.g. "Send me the link". Instagram caps this at 20 characters.
+                     */
+                    buttonLabel: string;
+                } | null;
             };
             stats: {
                 triggered: number;
@@ -5869,7 +6027,7 @@ export type GetV1CommentAutomationsByIdLogsData = {
         id: string;
     };
     query?: {
-        status?: 'running' | 'succeeded' | 'succeeded_with_warnings' | 'failed';
+        status?: 'running' | 'awaiting_reply' | 'succeeded' | 'succeeded_with_warnings' | 'failed';
         limit?: number;
         skip?: number;
     };
@@ -5915,7 +6073,7 @@ export type GetV1CommentAutomationsByIdLogsResponses = {
             commenterName: string | unknown;
             commentText: string;
             platformPostId: string;
-            status: 'running' | 'succeeded' | 'succeeded_with_warnings' | 'failed';
+            status: 'running' | 'awaiting_reply' | 'succeeded' | 'succeeded_with_warnings' | 'failed';
             privateReplySent: boolean;
             publicReplyStatus: 'sent' | 'failed' | 'skipped';
             error: string | unknown;

@@ -63,6 +63,10 @@ client.posts.create({ body });
 client.posts.list({ query });
 client.posts.get({ path: { postId } });
 client.posts.edit({ path: { postId }, body });
+client.posts.editPublished({
+  path: { postId },
+  body: { platform: 'linkedin', accountId, content: 'Updated post text' },
+});
 client.posts.delete({ path: { postId } });
 client.posts.retry({ path: { postId }, body });
 client.posts.syncExternal({ body });

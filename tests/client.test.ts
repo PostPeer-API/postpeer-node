@@ -43,6 +43,20 @@ describe('PostPeer', () => {
     expect(requests[0]?.headers.get('x-access-key')).toBe('env-key');
   });
 
+  it('edits the published copy for a specific account', async () => {
+    const fetch = vi.fn(async (request: RequestInfo | URL) => {
+      const req = request as Request;
+      expect(req.method).toBe('POST');
+      expect(new URL(req.url).pathname).toBe('/v1/posts/post-1/edit');
+      expect(await req.json()).toEqual(body);
+      return jsonResponse({ success: true });
+    });
+    const postPeer = new PostPeer({ apiKey: 'test', fetch, maxRetries: 0 });
+    const body = { platform: 'linkedin', accountId: 'account-1', content: 'Updated' } as const;
+    await postPeer.posts.editPublished({ path: { postId: 'post-1' }, body });
+    expect(fetch).toHaveBeenCalledOnce();
+  });
+
   it('keeps multiple clients isolated', async () => {
     const headers: string[] = [];
     const fetch = vi.fn(async (request: RequestInfo | URL) => {

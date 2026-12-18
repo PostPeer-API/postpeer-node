@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { defineConfig } from '@hey-api/openapi-ts';
 
 const operationPaths: Record<string, string[]> = {
@@ -33,6 +34,7 @@ const operationPaths: Record<string, string[]> = {
   createPost: ['posts', 'create'],
   listPosts: ['posts', 'list'],
   getPost: ['posts', 'get'],
+  editPublishedPost: ['posts', 'editPublished'],
   editPost: ['posts', 'edit'],
   deletePost: ['posts', 'delete'],
   syncExternalPosts: ['posts', 'syncExternal'],
@@ -67,8 +69,19 @@ const operationPaths: Record<string, string[]> = {
   aiGenerateImage: ['ai', 'generateImage'],
 };
 
+// The API emits OpenAPI 3.1 null branches in a 3.0 document. Hey API
+// otherwise generates unknown for these unions. Keep the fetched spec intact.
+const specification = JSON.parse(readFileSync('./openapi.json', 'utf8'), (key, schema) => {
+  if ((key === 'mediaType' || key === 'opener') && Array.isArray(schema?.anyOf)) {
+    schema.anyOf = schema.anyOf.map((variant: { type: string }) =>
+      variant.type === 'null' ? { enum: [null], nullable: true } : variant,
+    );
+  }
+  return schema;
+});
+
 export default defineConfig({
-  input: './openapi.json',
+  input: specification,
   output: {
     path: './src/generated',
   },

@@ -442,6 +442,11 @@
             ],
             "description": "Set to \"reel\" to publish exactly one video as a Facebook Page Reel, or \"story\" to publish exactly one image or video as a Story. Omit for a feed post. Stories expire after 24 hours; captions, links, and custom thumbnails are ignored. published: false is not supported for Stories."
           },
+          "locationId": {
+            "pattern": "^\\d+$",
+            "description": "Numeric Facebook Page ID of the place to tag on a text, link, photo or multi-photo feed post. Unsupported for videos, Reels and Stories.",
+            "type": "string"
+          },
           "link": {
             "format": "uri",
             "description": "When provided on a text-only post, Facebook renders a link preview card from this URL's Open Graph tags. Ignored when mediaItems are attached.",
@@ -2767,7 +2772,7 @@
         "tags": [
           "Connect"
         ],
-        "description": "Initiates an OAuth connection flow. By default, PostPeer hosts any required account selection UI and then returns the user to redirectUri. For LinkedIn, Facebook, or Google Business custom account-selection UI, pass headless=true; if selection is required, the callback redirects to redirectUri with status=selection_required, platform, and selectionToken.",
+        "description": "Initiates an OAuth connection flow. By default, PostPeer hosts any required account selection UI and then returns the user to redirectUri. For LinkedIn, Facebook, or Google Business custom account-selection UI, pass headless=true; if selection is required, the callback redirects to redirectUri with status=selection_required, platform, and selectionToken. On any failure (consent denied, no accounts/locations, token-exchange errors, etc.), when a redirectUri was provided the callback redirects back there with status=error, platform, a machine-readable error code (e.g. error=no_locations), and a human-readable error_description, instead of leaving the user on a raw JSON response. Common error codes: denied, no_accounts, no_locations, no_pages, token_exchange_failed, no_refresh_token, account_fetch_failed.",
         "parameters": [
           {
             "schema": {
@@ -2783,13 +2788,19 @@
                   "enum": [
                     "facebook_login"
                   ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "unified_login"
+                  ]
                 }
               ]
             },
             "in": "query",
             "name": "loginMethod",
             "required": false,
-            "description": "Instagram only. Facebook Login requires a linked Page; BYOK appId must reference a Facebook app."
+            "description": "Instagram only. Facebook Login requires a linked Page. Unified Login uses the PostPeer app and a Meta business portfolio."
           },
           {
             "schema": {
@@ -2963,13 +2974,19 @@
                   "enum": [
                     "facebook_login"
                   ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "unified_login"
+                  ]
                 }
               ]
             },
             "in": "query",
             "name": "loginMethod",
             "required": false,
-            "description": "Instagram only. Facebook Login requires a linked Page; BYOK appId must reference a Facebook app."
+            "description": "Instagram only. Facebook Login requires a linked Page. Unified Login uses the PostPeer app and a Meta business portfolio."
           },
           {
             "schema": {
@@ -7049,7 +7066,7 @@
         "tags": [
           "Posts"
         ],
-        "description": "Returns a paginated list of posts. Filter by status, platform (OR logic), and date ranges. Published posts include platformPostUrl per platform.",
+        "description": "Returns a paginated list of posts. Filter by account, profile, status, platform (OR logic), and date ranges. Published posts include platformPostUrl per platform.",
         "parameters": [
           {
             "schema": {
@@ -7120,6 +7137,15 @@
             "name": "platform",
             "required": false,
             "description": "Filter by platform (repeatable — OR logic)"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "accountId",
+            "required": false,
+            "description": "Filter to posts targeting this connected account. Use the integration ID from list integrations."
           },
           {
             "schema": {
@@ -7242,6 +7268,7 @@
                           "postId",
                           "origin",
                           "isExternal",
+                          "title",
                           "content",
                           "status",
                           "scheduledFor",
@@ -7312,6 +7339,10 @@
                                 "type": "string"
                               }
                             }
+                          },
+                          "title": {
+                            "description": "Post title. For external YouTube posts, this is the video title.",
+                            "type": "string"
                           },
                           "content": {
                             "type": "string"
@@ -7710,6 +7741,7 @@
                         "postId",
                         "origin",
                         "isExternal",
+                        "title",
                         "content",
                         "status",
                         "scheduledFor",
@@ -7780,6 +7812,10 @@
                               "type": "string"
                             }
                           }
+                        },
+                        "title": {
+                          "description": "Post title. For external YouTube posts, this is the video title.",
+                          "type": "string"
                         },
                         "content": {
                           "type": "string"
@@ -8216,6 +8252,240 @@
             }
           },
           "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/posts/{postId}/edit": {
+      "post": {
+        "operationId": "editPublishedPost",
+        "summary": "Edit text on a published platform post",
+        "tags": [
+          "Posts"
+        ],
+        "description": "Edits one published platform copy without replacing media. Supported: Facebook Page posts created through PostPeer, LinkedIn posts, Google Business post summaries, and eligible single X posts. Synced external posts are eligible where the platform permits owner edits; external Facebook posts are not because Meta limits message edits to the app that created the post. Pinterest production editing requires restricted Pinterest approval and is not currently supported. Instagram, TikTok, Threads, Bluesky, and YouTube text edits are also unsupported. Pass accountId when the post has multiple copies on the same platform. X requires Premium, permits edits for one hour, limits each post to five edits, and assigns a new post ID. Costs 1 credit except X, which uses normal X write pricing.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "type": "object",
+                "required": [
+                  "platform",
+                  "content"
+                ],
+                "properties": {
+                  "platform": {
+                    "type": "string",
+                    "enum": [
+                      "twitter",
+                      "facebook",
+                      "linkedin",
+                      "googlebusiness"
+                    ]
+                  },
+                  "accountId": {
+                    "description": "Required only when the post has multiple copies on the same platform.",
+                    "type": "string"
+                  },
+                  "content": {
+                    "minLength": 1,
+                    "description": "Replacement text. Existing media and platform metadata are unchanged.",
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "postId",
+            "required": true,
+            "description": "Post identifier"
+          }
+        ],
+        "security": [
+          {
+            "accessKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "platform",
+                    "accountId",
+                    "content",
+                    "id",
+                    "creditsCharged",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "platform": {
+                      "type": "string",
+                      "enum": [
+                        "twitter",
+                        "facebook",
+                        "linkedin",
+                        "googlebusiness"
+                      ]
+                    },
+                    "accountId": {
+                      "type": "string"
+                    },
+                    "content": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "description": "Platform post ID after the edit.",
+                      "type": "string"
+                    },
+                    "url": {
+                      "format": "uri",
+                      "type": "string"
+                    },
+                    "creditsCharged": {
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "warning": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
             "description": "Default Response",
             "content": {
               "application/json": {
@@ -9058,7 +9328,8 @@
                   "type": "object",
                   "required": [
                     "success",
-                    "message"
+                    "message",
+                    "refundStatus"
                   ],
                   "properties": {
                     "success": {
@@ -9066,6 +9337,28 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "refundStatus": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "processing"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "refunded"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "needs_review"
+                          ]
+                        }
+                      ]
                     }
                   }
                 }
@@ -11267,15 +11560,36 @@
                               "nullable": true
                             },
                             "mediaType": {
-                              "type": "string",
-                              "enum": [
-                                "image",
-                                "video",
-                                "reel",
-                                "carousel"
-                              ],
-                              "nullable": true,
-                              "description": "Normalized media type when the platform exposes it."
+                              "description": "Normalized media type when the platform exposes it.",
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "image"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "video"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "reel"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "carousel"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
                             },
                             "thumbnailUrl": {
                               "type": "string",
@@ -11527,15 +11841,36 @@
                                 "nullable": true
                               },
                               "mediaType": {
-                                "type": "string",
-                                "enum": [
-                                  "image",
-                                  "video",
-                                  "reel",
-                                  "carousel"
-                                ],
-                                "nullable": true,
-                                "description": "Normalized media type when the platform exposes it."
+                                "description": "Normalized media type when the platform exposes it.",
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "image"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "video"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "reel"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "carousel"
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
                               },
                               "thumbnailUrl": {
                                 "type": "string",
@@ -14504,7 +14839,8 @@
                             "type": "object",
                             "required": [
                               "publicReplies",
-                              "dmMessage"
+                              "dmMessage",
+                              "opener"
                             ],
                             "properties": {
                               "publicReplies": {
@@ -14515,6 +14851,35 @@
                               },
                               "dmMessage": {
                                 "type": "string"
+                              },
+                              "opener": {
+                                "anyOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "type": "object",
+                                    "required": [
+                                      "message",
+                                      "buttonLabel"
+                                    ],
+                                    "properties": {
+                                      "message": {
+                                        "minLength": 1,
+                                        "maxLength": 1000,
+                                        "description": "The opener text shown above the button, e.g. \"Tap below and I'll send the link\".",
+                                        "type": "string"
+                                      },
+                                      "buttonLabel": {
+                                        "minLength": 1,
+                                        "maxLength": 20,
+                                        "description": "The button label the commenter taps, e.g. \"Send me the link\". Instagram caps this at 20 characters.",
+                                        "type": "string"
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
                               }
                             }
                           },
@@ -14744,6 +15109,35 @@
                     "minLength": 1,
                     "maxLength": 1000,
                     "type": "string"
+                  },
+                  "opener": {
+                    "anyOf": [
+                      {
+                        "additionalProperties": false,
+                        "type": "object",
+                        "required": [
+                          "message",
+                          "buttonLabel"
+                        ],
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "maxLength": 1000,
+                            "description": "The opener text shown above the button, e.g. \"Tap below and I'll send the link\".",
+                            "type": "string"
+                          },
+                          "buttonLabel": {
+                            "minLength": 1,
+                            "maxLength": 20,
+                            "description": "The button label the commenter taps, e.g. \"Send me the link\". Instagram caps this at 20 characters.",
+                            "type": "string"
+                          }
+                        }
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 }
               }
@@ -14911,7 +15305,8 @@
                           "type": "object",
                           "required": [
                             "publicReplies",
-                            "dmMessage"
+                            "dmMessage",
+                            "opener"
                           ],
                           "properties": {
                             "publicReplies": {
@@ -14922,6 +15317,35 @@
                             },
                             "dmMessage": {
                               "type": "string"
+                            },
+                            "opener": {
+                              "anyOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "type": "object",
+                                  "required": [
+                                    "message",
+                                    "buttonLabel"
+                                  ],
+                                  "properties": {
+                                    "message": {
+                                      "minLength": 1,
+                                      "maxLength": 1000,
+                                      "description": "The opener text shown above the button, e.g. \"Tap below and I'll send the link\".",
+                                      "type": "string"
+                                    },
+                                    "buttonLabel": {
+                                      "minLength": 1,
+                                      "maxLength": 20,
+                                      "description": "The button label the commenter taps, e.g. \"Send me the link\". Instagram caps this at 20 characters.",
+                                      "type": "string"
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
                             }
                           }
                         },
@@ -15407,6 +15831,35 @@
                     "minLength": 1,
                     "maxLength": 1000,
                     "type": "string"
+                  },
+                  "opener": {
+                    "anyOf": [
+                      {
+                        "additionalProperties": false,
+                        "type": "object",
+                        "required": [
+                          "message",
+                          "buttonLabel"
+                        ],
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "maxLength": 1000,
+                            "description": "The opener text shown above the button, e.g. \"Tap below and I'll send the link\".",
+                            "type": "string"
+                          },
+                          "buttonLabel": {
+                            "minLength": 1,
+                            "maxLength": 20,
+                            "description": "The button label the commenter taps, e.g. \"Send me the link\". Instagram caps this at 20 characters.",
+                            "type": "string"
+                          }
+                        }
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 }
               }
@@ -15584,7 +16037,8 @@
                           "type": "object",
                           "required": [
                             "publicReplies",
-                            "dmMessage"
+                            "dmMessage",
+                            "opener"
                           ],
                           "properties": {
                             "publicReplies": {
@@ -15595,6 +16049,35 @@
                             },
                             "dmMessage": {
                               "type": "string"
+                            },
+                            "opener": {
+                              "anyOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "type": "object",
+                                  "required": [
+                                    "message",
+                                    "buttonLabel"
+                                  ],
+                                  "properties": {
+                                    "message": {
+                                      "minLength": 1,
+                                      "maxLength": 1000,
+                                      "description": "The opener text shown above the button, e.g. \"Tap below and I'll send the link\".",
+                                      "type": "string"
+                                    },
+                                    "buttonLabel": {
+                                      "minLength": 1,
+                                      "maxLength": 20,
+                                      "description": "The button label the commenter taps, e.g. \"Send me the link\". Instagram caps this at 20 characters.",
+                                      "type": "string"
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
                             }
                           }
                         },
@@ -15700,6 +16183,28 @@
             }
           },
           "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "424": {
             "description": "Default Response",
             "content": {
               "application/json": {
@@ -15847,6 +16352,12 @@
                 {
                   "type": "string",
                   "enum": [
+                    "awaiting_reply"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
                     "succeeded"
                   ]
                 },
@@ -15966,6 +16477,12 @@
                                 "type": "string",
                                 "enum": [
                                   "running"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "awaiting_reply"
                                 ]
                               },
                               {
